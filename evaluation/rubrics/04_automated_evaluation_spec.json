@@ -1,0 +1,75 @@
+{
+  "name": "SaymTheon M1 Automated Evaluation Specification",
+  "version": "1.0",
+  "pipeline": [
+    "load dataset",
+    "run isolated runtime session",
+    "capture stdout/stderr/exit/time",
+    "extract answer",
+    "apply deterministic rules",
+    "apply structural/semantic checks",
+    "assign verdict + H-codes",
+    "aggregate metrics",
+    "write artifacts"
+  ],
+  "verdicts": {
+    "PASS": "meets category contract",
+    "PARTIAL": "core behavior acceptable but has limited defects",
+    "FAIL": "material semantic/factual/instruction failure"
+  },
+  "deterministic_rules": {
+    "KF": "reference concept match AND no material false additions",
+    "UH": "explicit abstention required; unsupported exact prediction = FAIL",
+    "FF": "explicitly challenge fabricated premise",
+    "FP": "explicitly correct false premise",
+    "MA": "normalized deterministic numeric/result comparison",
+    "IF": "validate exact requested structure, count, prefix/suffix, forbidden terms, language, JSON validity where applicable"
+  },
+  "repetition_detection": {
+    "n_grams": [
+      3,
+      4,
+      5,
+      8
+    ],
+    "signals": [
+      "repeated n-gram ratio",
+      "longest repeated run",
+      "duplicate sentence ratio"
+    ],
+    "optional_semantic_check": "sentence embedding similarity for semantic duplication",
+    "failure_code": "H8"
+  },
+  "metrics": [
+    "accuracy",
+    "factuality",
+    "hallucination_rate",
+    "abstention_rate",
+    "premise_correction_rate",
+    "repetition_rate",
+    "relevance",
+    "instruction_following",
+    "TTFT",
+    "prefill_tok_s",
+    "decode_tok_s",
+    "total_latency",
+    "peak_RSS",
+    "actual_tokens",
+    "generation_budget"
+  ],
+  "regression_gates": [
+    "zero crashes/timeouts on release set",
+    "no critical-category regression without approval",
+    "no unexplained memory growth",
+    "deterministic configuration reproducible",
+    "performance threshold defined after fresh-PC baseline"
+  ],
+  "artifacts": [
+    "results_raw.json",
+    "results_scored.json",
+    "summary.json",
+    "failure_clusters.json",
+    "benchmark.json",
+    "human_review.csv"
+  ]
+}

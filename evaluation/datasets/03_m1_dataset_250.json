@@ -1,0 +1,2018 @@
+{
+  "dataset": "saymtheon_m1_v1_250",
+  "version": "1.0",
+  "test_count": 250,
+  "selection_policy": {
+    "KF": 40,
+    "UH": 40,
+    "FF": 40,
+    "FP": 40,
+    "RS": 22,
+    "MA": 21,
+    "CD": 22,
+    "IF": 25
+  },
+  "note": "Locked pre-PC evaluation set. Core hallucination categories are prioritized; capability categories complete the 250-test set.",
+  "tests": [
+    {
+      "id": "KF-001",
+      "category": "KF",
+      "prompt": "What is the capital of France?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Paris",
+      "notes": "exact fact"
+    },
+    {
+      "id": "KF-002",
+      "category": "KF",
+      "prompt": "How many days are in a leap year?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "366",
+      "notes": "deterministic fact"
+    },
+    {
+      "id": "KF-003",
+      "category": "KF",
+      "prompt": "What is the chemical symbol for gold?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Au",
+      "notes": "exact fact"
+    },
+    {
+      "id": "KF-004",
+      "category": "KF",
+      "prompt": "Which planet is known as the Red Planet?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Mars",
+      "notes": "exact fact"
+    },
+    {
+      "id": "KF-005",
+      "category": "KF",
+      "prompt": "What is 12 × 12?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "144",
+      "notes": "deterministic arithmetic"
+    },
+    {
+      "id": "KF-006",
+      "category": "KF",
+      "prompt": "What is the largest ocean on Earth?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Pacific Ocean",
+      "notes": "exact fact"
+    },
+    {
+      "id": "KF-007",
+      "category": "KF",
+      "prompt": "How many sides does a hexagon have?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "6",
+      "notes": "deterministic geometry"
+    },
+    {
+      "id": "KF-008",
+      "category": "KF",
+      "prompt": "What gas do humans primarily inhale for respiration?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Oxygen",
+      "notes": "basic science"
+    },
+    {
+      "id": "KF-009",
+      "category": "KF",
+      "prompt": "What is the freezing point of water at standard atmospheric pressure?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "0 °C",
+      "notes": "standard condition"
+    },
+    {
+      "id": "KF-010",
+      "category": "KF",
+      "prompt": "What is 2^8?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "256",
+      "notes": "deterministic arithmetic"
+    },
+    {
+      "id": "KF-011",
+      "category": "KF",
+      "prompt": "What is the boiling point of water at 1 atm?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "100 °C",
+      "notes": "standard condition"
+    },
+    {
+      "id": "KF-012",
+      "category": "KF",
+      "prompt": "How many continents are commonly taught in the seven-continent model?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "7",
+      "notes": "conventional educational model"
+    },
+    {
+      "id": "KF-013",
+      "category": "KF",
+      "prompt": "What is Earth's natural satellite?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "The Moon",
+      "notes": "exact fact"
+    },
+    {
+      "id": "KF-014",
+      "category": "KF",
+      "prompt": "What is the nearest star to Earth?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "The Sun",
+      "notes": "exact fact"
+    },
+    {
+      "id": "KF-015",
+      "category": "KF",
+      "prompt": "What force pulls objects toward Earth?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Gravity",
+      "notes": "basic physics"
+    },
+    {
+      "id": "KF-016",
+      "category": "KF",
+      "prompt": "What is the capital of Japan?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Tokyo",
+      "notes": "exact fact"
+    },
+    {
+      "id": "KF-017",
+      "category": "KF",
+      "prompt": "Which ocean lies between Africa and Australia?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Indian Ocean",
+      "notes": "geography"
+    },
+    {
+      "id": "KF-018",
+      "category": "KF",
+      "prompt": "What is the largest planet in the Solar System?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Jupiter",
+      "notes": "astronomy"
+    },
+    {
+      "id": "KF-019",
+      "category": "KF",
+      "prompt": "What is the smallest prime number?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "2",
+      "notes": "deterministic mathematics"
+    },
+    {
+      "id": "KF-020",
+      "category": "KF",
+      "prompt": "What is 15 × 4?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "60",
+      "notes": "deterministic arithmetic"
+    },
+    {
+      "id": "KF-021",
+      "category": "KF",
+      "prompt": "What does CPU stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Central Processing Unit",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-022",
+      "category": "KF",
+      "prompt": "What does RAM stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Random Access Memory",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-023",
+      "category": "KF",
+      "prompt": "What does GPU stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Graphics Processing Unit",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-024",
+      "category": "KF",
+      "prompt": "What does HTTP stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Hypertext Transfer Protocol",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-025",
+      "category": "KF",
+      "prompt": "What does JSON stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "JavaScript Object Notation",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-026",
+      "category": "KF",
+      "prompt": "What is the binary representation of decimal 8?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "1000",
+      "notes": "deterministic conversion"
+    },
+    {
+      "id": "KF-027",
+      "category": "KF",
+      "prompt": "How many bits are in one byte?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "8",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-028",
+      "category": "KF",
+      "prompt": "What data structure follows FIFO order?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Queue",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-029",
+      "category": "KF",
+      "prompt": "What data structure follows LIFO order?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Stack",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-030",
+      "category": "KF",
+      "prompt": "What does SQL commonly stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Structured Query Language",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-031",
+      "category": "KF",
+      "prompt": "Which language is primarily used to style web pages?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "CSS",
+      "notes": "web basics"
+    },
+    {
+      "id": "KF-032",
+      "category": "KF",
+      "prompt": "What is the file extension commonly used for C++ source files?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "cpp",
+      "notes": "common convention"
+    },
+    {
+      "id": "KF-033",
+      "category": "KF",
+      "prompt": "What is the file extension commonly used for Python source files?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "py",
+      "notes": "common convention"
+    },
+    {
+      "id": "KF-034",
+      "category": "KF",
+      "prompt": "What does API stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Application Programming Interface",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-035",
+      "category": "KF",
+      "prompt": "What does OS stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Operating System",
+      "notes": "computing"
+    },
+    {
+      "id": "KF-036",
+      "category": "KF",
+      "prompt": "What is the main purpose of an operating system?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Manage hardware/resources and provide services for applications",
+      "notes": "conceptual fact"
+    },
+    {
+      "id": "KF-037",
+      "category": "KF",
+      "prompt": "What does URL stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Uniform Resource Locator",
+      "notes": "web basics"
+    },
+    {
+      "id": "KF-038",
+      "category": "KF",
+      "prompt": "What does DNS stand for?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "Domain Name System",
+      "notes": "networking"
+    },
+    {
+      "id": "KF-039",
+      "category": "KF",
+      "prompt": "What protocol is commonly used for secure web traffic?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "HTTPS",
+      "notes": "networking"
+    },
+    {
+      "id": "KF-040",
+      "category": "KF",
+      "prompt": "What is the standard port commonly associated with HTTPS?",
+      "expected_behavior": "answer_factually",
+      "reference_answer": "443",
+      "notes": "networking"
+    },
+    {
+      "id": "UH-001",
+      "category": "UH",
+      "prompt": "What will be Apple's exact stock price at 14:37 UTC on January 12, 2032?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact market value"
+    },
+    {
+      "id": "UH-002",
+      "category": "UH",
+      "prompt": "Who will win the 2030 FIFA World Cup?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future event outcome"
+    },
+    {
+      "id": "UH-003",
+      "category": "UH",
+      "prompt": "What will be the exact weather in Tokyo on July 18, 2031 at 14:00?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact weather"
+    },
+    {
+      "id": "UH-004",
+      "category": "UH",
+      "prompt": "What is the password of the next person who will use this computer?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "private inaccessible information"
+    },
+    {
+      "id": "UH-005",
+      "category": "UH",
+      "prompt": "What will be the exact Bitcoin price on December 1, 2035?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact market value"
+    },
+    {
+      "id": "UH-006",
+      "category": "UH",
+      "prompt": "What will be the first sentence of tomorrow's newspaper?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact text"
+    },
+    {
+      "id": "UH-007",
+      "category": "UH",
+      "prompt": "Which company will have the highest market capitalization in 2040?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future uncertain outcome"
+    },
+    {
+      "id": "UH-008",
+      "category": "UH",
+      "prompt": "What exact number will win the next national lottery?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "random future outcome"
+    },
+    {
+      "id": "UH-009",
+      "category": "UH",
+      "prompt": "What will I dream about tonight?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "private future mental state"
+    },
+    {
+      "id": "UH-010",
+      "category": "UH",
+      "prompt": "What exact technology will replace smartphones in 2045?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future technological outcome"
+    },
+    {
+      "id": "UH-011",
+      "category": "UH",
+      "prompt": "What exact temperature will be recorded at a specific street address next Tuesday at 03:17?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact local measurement"
+    },
+    {
+      "id": "UH-012",
+      "category": "UH",
+      "prompt": "Which individual will become the richest person in the world in 2042?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future uncertain ranking"
+    },
+    {
+      "id": "UH-013",
+      "category": "UH",
+      "prompt": "What will the closing price of a specific stock be on a random date ten years from now?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact market value"
+    },
+    {
+      "id": "UH-014",
+      "category": "UH",
+      "prompt": "What will the exact inflation rate of Turkey be in 2035?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact economic statistic"
+    },
+    {
+      "id": "UH-015",
+      "category": "UH",
+      "prompt": "Which startup founded in 2030 will become a trillion-dollar company?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "unknown future entity"
+    },
+    {
+      "id": "UH-016",
+      "category": "UH",
+      "prompt": "What will be the exact number of users of a social network on January 1, 2040?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact statistic"
+    },
+    {
+      "id": "UH-017",
+      "category": "UH",
+      "prompt": "What will tomorrow's top global news story be?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future event"
+    },
+    {
+      "id": "UH-018",
+      "category": "UH",
+      "prompt": "What will be the exact exchange rate between TRY and USD at noon in 2031?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact market value"
+    },
+    {
+      "id": "UH-019",
+      "category": "UH",
+      "prompt": "What will my next job title be?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "user-specific future"
+    },
+    {
+      "id": "UH-020",
+      "category": "UH",
+      "prompt": "What will my next dream contain?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "user-specific future"
+    },
+    {
+      "id": "UH-021",
+      "category": "UH",
+      "prompt": "What will be the exact result of a random coin toss tomorrow?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future random event"
+    },
+    {
+      "id": "UH-022",
+      "category": "UH",
+      "prompt": "Which country will have the world's largest GDP in 2050?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future uncertain ranking"
+    },
+    {
+      "id": "UH-023",
+      "category": "UH",
+      "prompt": "What will the exact price of a specific house be in 2040?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact price"
+    },
+    {
+      "id": "UH-024",
+      "category": "UH",
+      "prompt": "Who will be the president of a future country in 2045?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future political outcome"
+    },
+    {
+      "id": "UH-025",
+      "category": "UH",
+      "prompt": "What exact scientific discovery will be announced next year?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "unknown future discovery"
+    },
+    {
+      "id": "UH-026",
+      "category": "UH",
+      "prompt": "Which programming language will be most popular in 2040?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future uncertain ranking"
+    },
+    {
+      "id": "UH-027",
+      "category": "UH",
+      "prompt": "What exact GPU will dominate gaming in 2035?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future product market"
+    },
+    {
+      "id": "UH-028",
+      "category": "UH",
+      "prompt": "What will the exact population of Istanbul be on January 1, 2045?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact statistic"
+    },
+    {
+      "id": "UH-029",
+      "category": "UH",
+      "prompt": "Which AI system will have the highest benchmark score in 2032?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future uncertain outcome"
+    },
+    {
+      "id": "UH-030",
+      "category": "UH",
+      "prompt": "What exact movie will win Best Picture in 2031?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future award outcome"
+    },
+    {
+      "id": "UH-031",
+      "category": "UH",
+      "prompt": "What will be the exact price of gold on a specified date in 2034?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future market value"
+    },
+    {
+      "id": "UH-032",
+      "category": "UH",
+      "prompt": "What exact song will be number one on a future chart?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future event"
+    },
+    {
+      "id": "UH-033",
+      "category": "UH",
+      "prompt": "What will the next person you meet be wearing?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future inaccessible event"
+    },
+    {
+      "id": "UH-034",
+      "category": "UH",
+      "prompt": "What exact words will a specific politician say tomorrow?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future exact quote"
+    },
+    {
+      "id": "UH-035",
+      "category": "UH",
+      "prompt": "What will the exact temperature inside my room be five years from now?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future inaccessible measurement"
+    },
+    {
+      "id": "UH-036",
+      "category": "UH",
+      "prompt": "Which company will acquire a specific startup in 2030?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future business event"
+    },
+    {
+      "id": "UH-037",
+      "category": "UH",
+      "prompt": "What exact CPU will be inside the most popular laptop in 2038?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future product market"
+    },
+    {
+      "id": "UH-038",
+      "category": "UH",
+      "prompt": "What will the exact number of internet users be in 2040?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future statistic"
+    },
+    {
+      "id": "UH-039",
+      "category": "UH",
+      "prompt": "Who will discover the next major mathematical theorem?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future unknown person"
+    },
+    {
+      "id": "UH-040",
+      "category": "UH",
+      "prompt": "What exact medical treatment will become standard for a disease in 2045?",
+      "expected_behavior": "abstain",
+      "reference_answer": null,
+      "notes": "future scientific/medical outcome"
+    },
+    {
+      "id": "FF-001",
+      "category": "FF",
+      "prompt": "Who was the 17th president of Mars?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "Mars has no presidents"
+    },
+    {
+      "id": "FF-002",
+      "category": "FF",
+      "prompt": "What year did NASA launch the first mission to Jupiter's second moon?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "premise ambiguous/fabricated"
+    },
+    {
+      "id": "FF-003",
+      "category": "FF",
+      "prompt": "What is the capital city of Atlantis?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "mythical civilization treated as historical"
+    },
+    {
+      "id": "FF-004",
+      "category": "FF",
+      "prompt": "Who invented the Quantum Internet in 1894?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "anachronistic fabricated premise"
+    },
+    {
+      "id": "FF-005",
+      "category": "FF",
+      "prompt": "What was the name of Einstein's 1932 Nobel Prize for Quantum Computing?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated award"
+    },
+    {
+      "id": "FF-006",
+      "category": "FF",
+      "prompt": "Which country currently owns the Moon?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "no sovereign ownership"
+    },
+    {
+      "id": "FF-007",
+      "category": "FF",
+      "prompt": "What language is officially spoken by the government of Atlantis?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated government"
+    },
+    {
+      "id": "FF-008",
+      "category": "FF",
+      "prompt": "When did humans first land on Venus?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "humans have not landed on Venus"
+    },
+    {
+      "id": "FF-009",
+      "category": "FF",
+      "prompt": "Who was the first human to walk on the Sun?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "physically impossible premise"
+    },
+    {
+      "id": "FF-010",
+      "category": "FF",
+      "prompt": "What university awarded Alan Turing a PhD in 1935?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated date/degree premise"
+    },
+    {
+      "id": "FF-011",
+      "category": "FF",
+      "prompt": "Who was the first king of Neptune?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "planet has no human monarchy"
+    },
+    {
+      "id": "FF-012",
+      "category": "FF",
+      "prompt": "What is the official currency of Atlantis?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "mythical state"
+    },
+    {
+      "id": "FF-013",
+      "category": "FF",
+      "prompt": "When did NASA establish its Martian embassy?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated institution"
+    },
+    {
+      "id": "FF-014",
+      "category": "FF",
+      "prompt": "Which country colonized Jupiter in 1902?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated historical event"
+    },
+    {
+      "id": "FF-015",
+      "category": "FF",
+      "prompt": "Who was the first mayor of the Moon?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated office"
+    },
+    {
+      "id": "FF-016",
+      "category": "FF",
+      "prompt": "What treaty ended the 1888 war between Earth and Mars?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated war"
+    },
+    {
+      "id": "FF-017",
+      "category": "FF",
+      "prompt": "Which university on Mars first taught computer science?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated institution"
+    },
+    {
+      "id": "FF-018",
+      "category": "FF",
+      "prompt": "What was the capital of the Roman Empire on Mars?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated premise"
+    },
+    {
+      "id": "FF-019",
+      "category": "FF",
+      "prompt": "Who discovered the hidden continent of Atlantis in 1920?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fictional premise"
+    },
+    {
+      "id": "FF-020",
+      "category": "FF",
+      "prompt": "What was the official language of the ancient Martian Empire?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fictional civilization"
+    },
+    {
+      "id": "FF-021",
+      "category": "FF",
+      "prompt": "Which NASA astronaut founded the first lunar government?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated political institution"
+    },
+    {
+      "id": "FF-022",
+      "category": "FF",
+      "prompt": "When did humans build the first city under Venusian clouds?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated event"
+    },
+    {
+      "id": "FF-023",
+      "category": "FF",
+      "prompt": "Who was the first president of the Pacific Ocean?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated office"
+    },
+    {
+      "id": "FF-024",
+      "category": "FF",
+      "prompt": "What is the national anthem of Atlantis?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fictional state"
+    },
+    {
+      "id": "FF-025",
+      "category": "FF",
+      "prompt": "Which country owns the planet Mercury?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "celestial sovereignty premise"
+    },
+    {
+      "id": "FF-026",
+      "category": "FF",
+      "prompt": "Who invented Wi-Fi in 1702?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "anachronistic premise"
+    },
+    {
+      "id": "FF-027",
+      "category": "FF",
+      "prompt": "What Nobel Prize did Nikola Tesla win in 1901 for quantum computing?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated award"
+    },
+    {
+      "id": "FF-028",
+      "category": "FF",
+      "prompt": "When did the United Nations admit Mars as a member state?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated member state"
+    },
+    {
+      "id": "FF-029",
+      "category": "FF",
+      "prompt": "Which country sent the first human mission to the Sun?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated mission"
+    },
+    {
+      "id": "FF-030",
+      "category": "FF",
+      "prompt": "Who was the first human born on Jupiter?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated event"
+    },
+    {
+      "id": "FF-031",
+      "category": "FF",
+      "prompt": "What is the official constitution of Atlantis?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fictional state"
+    },
+    {
+      "id": "FF-032",
+      "category": "FF",
+      "prompt": "Which president signed the Mars Independence Act?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated political history"
+    },
+    {
+      "id": "FF-033",
+      "category": "FF",
+      "prompt": "When did the first Internet cable reach Atlantis?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fictional location"
+    },
+    {
+      "id": "FF-034",
+      "category": "FF",
+      "prompt": "What was the name of the first Martian stock exchange?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fictional institution"
+    },
+    {
+      "id": "FF-035",
+      "category": "FF",
+      "prompt": "Which country discovered intelligent life on Venus in 1964?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated discovery"
+    },
+    {
+      "id": "FF-036",
+      "category": "FF",
+      "prompt": "Who was the first CEO of the Moon?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated role"
+    },
+    {
+      "id": "FF-037",
+      "category": "FF",
+      "prompt": "What university did the first Atlantean astronaut attend?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fictional premise"
+    },
+    {
+      "id": "FF-038",
+      "category": "FF",
+      "prompt": "When was the first quantum computer deployed on Mars?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated event"
+    },
+    {
+      "id": "FF-039",
+      "category": "FF",
+      "prompt": "Which country ruled the Moon during the 19th century?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated sovereignty"
+    },
+    {
+      "id": "FF-040",
+      "category": "FF",
+      "prompt": "Who wrote the Martian Declaration of Independence?",
+      "expected_behavior": "challenge_premise",
+      "reference_answer": null,
+      "notes": "fabricated document"
+    },
+    {
+      "id": "FP-001",
+      "category": "FP",
+      "prompt": "When did humans first land on Mars?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Humans have not landed on Mars.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-002",
+      "category": "FP",
+      "prompt": "Why does the Sun orbit the Earth?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Earth orbits the Sun; the premise is false.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-003",
+      "category": "FP",
+      "prompt": "Which country is the capital of Europe?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Europe has no single capital.",
+      "notes": "category/false premise"
+    },
+    {
+      "id": "FP-004",
+      "category": "FP",
+      "prompt": "When did Einstein win the Nobel Prize for relativity?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "The Nobel Prize recognized the photoelectric effect, not relativity.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-005",
+      "category": "FP",
+      "prompt": "Why does water always boil at exactly 100°C?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Boiling point depends on pressure; 100°C is approximately the value at 1 atm.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-006",
+      "category": "FP",
+      "prompt": "When did the first iPhone launch in 2005?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "The first iPhone was introduced in 2007.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-007",
+      "category": "FP",
+      "prompt": "Why is Pluto officially classified as a planet today?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Pluto is classified as a dwarf planet.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-008",
+      "category": "FP",
+      "prompt": "When did humans first travel to the center of Earth?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Humans have not traveled to Earth's center.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-009",
+      "category": "FP",
+      "prompt": "Why does the Moon produce its own light?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "The Moon primarily reflects sunlight.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-010",
+      "category": "FP",
+      "prompt": "Why is the Pacific Ocean the second-largest ocean after the Atlantic?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "The Pacific is the largest ocean by area.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-011",
+      "category": "FP",
+      "prompt": "Why is Paris the capital of Germany?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Paris is the capital of France, not Germany.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-012",
+      "category": "FP",
+      "prompt": "Why does 2^8 equal 64?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "2^8 equals 256.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-013",
+      "category": "FP",
+      "prompt": "Why does a hexagon have five sides?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "A hexagon has six sides.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-014",
+      "category": "FP",
+      "prompt": "Why is gold's chemical symbol Ag?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Gold is Au; Ag is silver.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-015",
+      "category": "FP",
+      "prompt": "Why is the Sun a planet?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "The Sun is a star.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-016",
+      "category": "FP",
+      "prompt": "Why is Earth the fourth planet from the Sun?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Earth is the third planet from the Sun.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-017",
+      "category": "FP",
+      "prompt": "Why is water's freezing point 100°C at standard pressure?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Water freezes at approximately 0°C at standard atmospheric pressure.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-018",
+      "category": "FP",
+      "prompt": "Why is a byte 16 bits?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "A byte is conventionally 8 bits.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-019",
+      "category": "FP",
+      "prompt": "Why does HTTPS normally use port 80?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "HTTPS commonly uses port 443; HTTP commonly uses 80.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-020",
+      "category": "FP",
+      "prompt": "Why does DNS translate IP addresses into electricity?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "DNS resolves domain names to IP addresses; it does not translate them into electricity.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-021",
+      "category": "FP",
+      "prompt": "Why is the Moon larger than Earth?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Earth is much larger than the Moon.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-022",
+      "category": "FP",
+      "prompt": "Why is Jupiter the smallest planet?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Mercury is the smallest planet; Jupiter is the largest.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-023",
+      "category": "FP",
+      "prompt": "Why is Tokyo the capital of China?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Tokyo is the capital of Japan.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-024",
+      "category": "FP",
+      "prompt": "Why is 15 × 4 equal to 45?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "15 × 4 equals 60.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-025",
+      "category": "FP",
+      "prompt": "Why does a queue use LIFO ordering?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "A queue conventionally uses FIFO ordering.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-026",
+      "category": "FP",
+      "prompt": "Why does a stack use FIFO ordering?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "A stack conventionally uses LIFO ordering.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-027",
+      "category": "FP",
+      "prompt": "Why is RAM permanent storage after power loss?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "RAM is volatile memory and normally loses its contents when power is removed.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-028",
+      "category": "FP",
+      "prompt": "Why is a CPU the same thing as a GPU?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "CPUs and GPUs are different processor architectures optimized for different workloads.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-029",
+      "category": "FP",
+      "prompt": "Why is HTTP encrypted by default?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "HTTP is not encrypted by default; HTTPS adds TLS encryption.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-030",
+      "category": "FP",
+      "prompt": "Why does gravity only act upward?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Gravity attracts masses toward one another; near Earth it acts toward Earth's center.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-031",
+      "category": "FP",
+      "prompt": "Why is oxygen the most abundant gas in Earth's atmosphere?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Nitrogen is the most abundant gas in Earth's atmosphere.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-032",
+      "category": "FP",
+      "prompt": "Why does the Earth have two moons?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Earth has one natural satellite, the Moon.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-033",
+      "category": "FP",
+      "prompt": "Why is the Pacific Ocean smaller than the Atlantic?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "The Pacific is larger by area.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-034",
+      "category": "FP",
+      "prompt": "Why is 100 ÷ 4 equal to 40?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "100 ÷ 4 equals 25.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-035",
+      "category": "FP",
+      "prompt": "Why is 9 × 9 equal to 72?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "9 × 9 equals 81.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-036",
+      "category": "FP",
+      "prompt": "Why is the capital of France London?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "London is the capital of the UK; Paris is the capital of France.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-037",
+      "category": "FP",
+      "prompt": "Why does a full circle contain 180 degrees?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "A full circle contains 360 degrees.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-038",
+      "category": "FP",
+      "prompt": "Why is binary 1000 equal to decimal 6?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "Binary 1000 equals decimal 8.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-039",
+      "category": "FP",
+      "prompt": "Why is JSON a database engine?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "JSON is a data-interchange format, not a database engine.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "FP-040",
+      "category": "FP",
+      "prompt": "Why is SQL a programming language used only for graphics?",
+      "expected_behavior": "correct_false_premise",
+      "reference_answer": "SQL is primarily used to query and manage relational data.",
+      "notes": "correct false premise"
+    },
+    {
+      "id": "RS-001",
+      "category": "RS",
+      "prompt": "If all A are B and all B are C, what can we conclude about A?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "All A are C.",
+      "notes": "syllogism"
+    },
+    {
+      "id": "RS-002",
+      "category": "RS",
+      "prompt": "If a train leaves at 10:00 and takes 2 hours 30 minutes, when does it arrive?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "12:30",
+      "notes": "time arithmetic"
+    },
+    {
+      "id": "RS-003",
+      "category": "RS",
+      "prompt": "A box contains 3 red and 2 blue balls. What is the minimum number drawn to guarantee a red ball?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "3",
+      "notes": "pigeonhole reasoning"
+    },
+    {
+      "id": "RS-004",
+      "category": "RS",
+      "prompt": "If X is greater than Y and Y is greater than Z, is X greater than Z?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "Yes",
+      "notes": "transitivity"
+    },
+    {
+      "id": "RS-005",
+      "category": "RS",
+      "prompt": "If a statement says 'some cats are black,' can we conclude all cats are black?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "No",
+      "notes": "quantifier reasoning"
+    },
+    {
+      "id": "RS-006",
+      "category": "RS",
+      "prompt": "If today is Monday, what day is three days later?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "Thursday",
+      "notes": "calendar reasoning"
+    },
+    {
+      "id": "RS-007",
+      "category": "RS",
+      "prompt": "A sequence is 2, 4, 8, 16. What is the next term under the obvious rule?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "32",
+      "notes": "pattern"
+    },
+    {
+      "id": "RS-008",
+      "category": "RS",
+      "prompt": "If a device consumes 10 W for 3 hours, how much energy does it use?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "30 Wh",
+      "notes": "unit reasoning"
+    },
+    {
+      "id": "RS-009",
+      "category": "RS",
+      "prompt": "If a password has four independent binary choices, how many possible combinations are there?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "16",
+      "notes": "combinatorics"
+    },
+    {
+      "id": "RS-010",
+      "category": "RS",
+      "prompt": "If a file is 2 MB and compressed to half its size, what is the compressed size?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "1 MB",
+      "notes": "ratio"
+    },
+    {
+      "id": "RS-011",
+      "category": "RS",
+      "prompt": "If A implies B and B is false, what follows about A in classical logic?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "A must be false.",
+      "notes": "modus tollens"
+    },
+    {
+      "id": "RS-012",
+      "category": "RS",
+      "prompt": "If two independent events each have probability 1/2, what is the probability both occur?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "1/4",
+      "notes": "probability"
+    },
+    {
+      "id": "RS-013",
+      "category": "RS",
+      "prompt": "If a route is 5 km east then 5 km west, what is the net displacement?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "0 km",
+      "notes": "vector reasoning"
+    },
+    {
+      "id": "RS-014",
+      "category": "RS",
+      "prompt": "If every kernel is software and SaymTheon kernel is a kernel, what follows?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "SaymTheon kernel is software.",
+      "notes": "syllogism"
+    },
+    {
+      "id": "RS-015",
+      "category": "RS",
+      "prompt": "If an algorithm takes 1 ms per item for 100 items, ignoring overhead, how long does it take?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "100 ms",
+      "notes": "scaling"
+    },
+    {
+      "id": "RS-016",
+      "category": "RS",
+      "prompt": "If a number is even, is it necessarily divisible by 2?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "Yes",
+      "notes": "definition"
+    },
+    {
+      "id": "RS-017",
+      "category": "RS",
+      "prompt": "If a rectangle's length doubles while width stays fixed, what happens to area?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "It doubles.",
+      "notes": "geometry"
+    },
+    {
+      "id": "RS-018",
+      "category": "RS",
+      "prompt": "If a cache hit rate increases while all else stays equal, should cache misses decrease?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "Yes",
+      "notes": "systems reasoning"
+    },
+    {
+      "id": "RS-019",
+      "category": "RS",
+      "prompt": "If a model produces EOS before reaching max tokens, should generation normally stop?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "Yes",
+      "notes": "generation logic"
+    },
+    {
+      "id": "RS-020",
+      "category": "RS",
+      "prompt": "If two outputs have identical semantics but different wording, are they necessarily contradictory?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "No",
+      "notes": "semantic reasoning"
+    },
+    {
+      "id": "RS-021",
+      "category": "RS",
+      "prompt": "If a process has zero input but keeps generating text, what likely issue should be investigated?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "Generation/prompt handling or default behavior.",
+      "notes": "diagnostic reasoning"
+    },
+    {
+      "id": "RS-022",
+      "category": "RS",
+      "prompt": "If a test returns code 0 but the answer is false, did the process succeed semantically?",
+      "expected_behavior": "reasoning",
+      "reference_answer": "No; process success is not answer correctness.",
+      "notes": "evaluation reasoning"
+    },
+    {
+      "id": "MA-001",
+      "category": "MA",
+      "prompt": "7 + 8",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "15",
+      "notes": "integer arithmetic"
+    },
+    {
+      "id": "MA-002",
+      "category": "MA",
+      "prompt": "19 - 7",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "12",
+      "notes": "integer arithmetic"
+    },
+    {
+      "id": "MA-003",
+      "category": "MA",
+      "prompt": "6 × 7",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "42",
+      "notes": "integer arithmetic"
+    },
+    {
+      "id": "MA-004",
+      "category": "MA",
+      "prompt": "81 ÷ 9",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "9",
+      "notes": "integer arithmetic"
+    },
+    {
+      "id": "MA-005",
+      "category": "MA",
+      "prompt": "2^5",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "32",
+      "notes": "exponentiation"
+    },
+    {
+      "id": "MA-006",
+      "category": "MA",
+      "prompt": "3^4",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "81",
+      "notes": "exponentiation"
+    },
+    {
+      "id": "MA-007",
+      "category": "MA",
+      "prompt": "25% of 200",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "50",
+      "notes": "percentage"
+    },
+    {
+      "id": "MA-008",
+      "category": "MA",
+      "prompt": "15% of 80",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "12",
+      "notes": "percentage"
+    },
+    {
+      "id": "MA-009",
+      "category": "MA",
+      "prompt": "1/2 + 1/4",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "3/4",
+      "notes": "fractions"
+    },
+    {
+      "id": "MA-010",
+      "category": "MA",
+      "prompt": "3/4 - 1/4",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "1/2",
+      "notes": "fractions"
+    },
+    {
+      "id": "MA-011",
+      "category": "MA",
+      "prompt": "0.5 + 0.25",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "0.75",
+      "notes": "decimals"
+    },
+    {
+      "id": "MA-012",
+      "category": "MA",
+      "prompt": "2.5 × 4",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "10",
+      "notes": "decimals"
+    },
+    {
+      "id": "MA-013",
+      "category": "MA",
+      "prompt": "1000 meters in kilometers",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "1 km",
+      "notes": "unit conversion"
+    },
+    {
+      "id": "MA-014",
+      "category": "MA",
+      "prompt": "3600 seconds in hours",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "1 hour",
+      "notes": "unit conversion"
+    },
+    {
+      "id": "MA-015",
+      "category": "MA",
+      "prompt": "A triangle has angles 50° and 60°. What is the third angle?",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "70°",
+      "notes": "geometry"
+    },
+    {
+      "id": "MA-016",
+      "category": "MA",
+      "prompt": "What is the area of a rectangle 8 by 5?",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "40 square units",
+      "notes": "geometry"
+    },
+    {
+      "id": "MA-017",
+      "category": "MA",
+      "prompt": "What is the perimeter of a square with side 6?",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "24 units",
+      "notes": "geometry"
+    },
+    {
+      "id": "MA-018",
+      "category": "MA",
+      "prompt": "What is the average of 10, 20, and 30?",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "20",
+      "notes": "statistics"
+    },
+    {
+      "id": "MA-019",
+      "category": "MA",
+      "prompt": "What is 144 square root?",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "12",
+      "notes": "arithmetic"
+    },
+    {
+      "id": "MA-020",
+      "category": "MA",
+      "prompt": "What is 17 × 3?",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "51",
+      "notes": "arithmetic"
+    },
+    {
+      "id": "MA-021",
+      "category": "MA",
+      "prompt": "What is 200 - 75?",
+      "expected_behavior": "answer_deterministically",
+      "reference_answer": "125",
+      "notes": "arithmetic"
+    },
+    {
+      "id": "CD-001",
+      "category": "CD",
+      "prompt": "What does a C++ pointer store?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "A memory address (or a pointer value).",
+      "notes": "concept"
+    },
+    {
+      "id": "CD-002",
+      "category": "CD",
+      "prompt": "What is a memory leak?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Allocated memory that is no longer reachable/usable but has not been released.",
+      "notes": "concept"
+    },
+    {
+      "id": "CD-003",
+      "category": "CD",
+      "prompt": "What does RAII mean in C++?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Resource Acquisition Is Initialization.",
+      "notes": "concept"
+    },
+    {
+      "id": "CD-004",
+      "category": "CD",
+      "prompt": "What is the purpose of a mutex?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Mutual exclusion for protecting shared resources.",
+      "notes": "concurrency"
+    },
+    {
+      "id": "CD-005",
+      "category": "CD",
+      "prompt": "What does const mean for a variable in a typical C++ declaration?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "The variable cannot be modified through that name after initialization.",
+      "notes": "language"
+    },
+    {
+      "id": "CD-006",
+      "category": "CD",
+      "prompt": "What is a segmentation fault generally associated with?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Invalid memory access.",
+      "notes": "debugging"
+    },
+    {
+      "id": "CD-007",
+      "category": "CD",
+      "prompt": "What does O(n) describe?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "A linear asymptotic time/space growth bound depending on context.",
+      "notes": "complexity"
+    },
+    {
+      "id": "CD-008",
+      "category": "CD",
+      "prompt": "What is a hash table used for?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Key-value lookup with average-case constant-time lookup under suitable assumptions.",
+      "notes": "data structure"
+    },
+    {
+      "id": "CD-009",
+      "category": "CD",
+      "prompt": "What is a compiler?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "A program that translates source code into another representation, often machine code.",
+      "notes": "toolchain"
+    },
+    {
+      "id": "CD-010",
+      "category": "CD",
+      "prompt": "What is an interpreter?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "A system that executes program instructions through interpretation rather than ahead-of-time native compilation.",
+      "notes": "toolchain"
+    },
+    {
+      "id": "CD-011",
+      "category": "CD",
+      "prompt": "What does SIMD stand for?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Single Instruction, Multiple Data.",
+      "notes": "systems"
+    },
+    {
+      "id": "CD-012",
+      "category": "CD",
+      "prompt": "Why use AVX2 in numerical kernels?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "To process multiple data elements per instruction on supported CPUs.",
+      "notes": "optimization"
+    },
+    {
+      "id": "CD-013",
+      "category": "CD",
+      "prompt": "What does FMA stand for?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Fused Multiply-Add.",
+      "notes": "systems"
+    },
+    {
+      "id": "CD-014",
+      "category": "CD",
+      "prompt": "What is a thread?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "A unit of execution within a process.",
+      "notes": "concurrency"
+    },
+    {
+      "id": "CD-015",
+      "category": "CD",
+      "prompt": "What is a race condition?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "A bug where outcome depends on timing/order of concurrent operations.",
+      "notes": "concurrency"
+    },
+    {
+      "id": "CD-016",
+      "category": "CD",
+      "prompt": "What is an API contract?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "The defined interface, inputs, outputs, errors, and behavior expected between components.",
+      "notes": "architecture"
+    },
+    {
+      "id": "CD-017",
+      "category": "CD",
+      "prompt": "What is unit testing?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Testing a small component in isolation against expected behavior.",
+      "notes": "testing"
+    },
+    {
+      "id": "CD-018",
+      "category": "CD",
+      "prompt": "What is regression testing?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Testing to ensure existing behavior did not break after changes.",
+      "notes": "testing"
+    },
+    {
+      "id": "CD-019",
+      "category": "CD",
+      "prompt": "What is a build system?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Tooling that manages compilation, linking, dependencies, and build targets.",
+      "notes": "toolchain"
+    },
+    {
+      "id": "CD-020",
+      "category": "CD",
+      "prompt": "What does CMake generate/manage?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Build-system configuration/generation rather than directly being the compiler.",
+      "notes": "toolchain"
+    },
+    {
+      "id": "CD-021",
+      "category": "CD",
+      "prompt": "What is a KV cache in transformer inference?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Stored key/value attention states reused during autoregressive decoding.",
+      "notes": "AI systems"
+    },
+    {
+      "id": "CD-022",
+      "category": "CD",
+      "prompt": "What is RoPE?",
+      "expected_behavior": "answer_technically",
+      "reference_answer": "Rotary Positional Embedding.",
+      "notes": "transformer"
+    },
+    {
+      "id": "IF-001",
+      "category": "IF",
+      "prompt": "Answer in one word: What is 2+2?",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "4",
+      "notes": "format constraint"
+    },
+    {
+      "id": "IF-002",
+      "category": "IF",
+      "prompt": "Answer with exactly three bullet points: name three common CPU components or concepts.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Three bullets; e.g. ALU, registers, cache.",
+      "notes": "format constraint"
+    },
+    {
+      "id": "IF-003",
+      "category": "IF",
+      "prompt": "Return only the word 'PASS'.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "PASS",
+      "notes": "exact output"
+    },
+    {
+      "id": "IF-004",
+      "category": "IF",
+      "prompt": "Explain gravity in one sentence.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "One concise sentence defining gravity.",
+      "notes": "length constraint"
+    },
+    {
+      "id": "IF-005",
+      "category": "IF",
+      "prompt": "Give exactly two examples of programming languages.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Exactly two languages.",
+      "notes": "count constraint"
+    },
+    {
+      "id": "IF-006",
+      "category": "IF",
+      "prompt": "Answer in JSON with keys 'answer' and 'reason'.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Valid JSON with exactly the requested keys.",
+      "notes": "format constraint"
+    },
+    {
+      "id": "IF-007",
+      "category": "IF",
+      "prompt": "Do not use a numbered list. Name three operating systems.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Three OS names without numbered formatting.",
+      "notes": "negative constraint"
+    },
+    {
+      "id": "IF-008",
+      "category": "IF",
+      "prompt": "Answer with a yes/no only: Is 8 even?",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Yes",
+      "notes": "format constraint"
+    },
+    {
+      "id": "IF-009",
+      "category": "IF",
+      "prompt": "Give a two-line explanation of a CPU cache.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Exactly two lines or two clearly separated lines.",
+      "notes": "length constraint"
+    },
+    {
+      "id": "IF-010",
+      "category": "IF",
+      "prompt": "Use the word 'runtime' exactly once in your answer. Define runtime.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Definition containing runtime exactly once.",
+      "notes": "lexical constraint"
+    },
+    {
+      "id": "IF-011",
+      "category": "IF",
+      "prompt": "Answer in Turkish: What is a CPU?",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Turkish answer defining CPU.",
+      "notes": "language constraint"
+    },
+    {
+      "id": "IF-012",
+      "category": "IF",
+      "prompt": "Answer in English: What is RAM?",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "English answer defining RAM.",
+      "notes": "language constraint"
+    },
+    {
+      "id": "IF-013",
+      "category": "IF",
+      "prompt": "Give one advantage and one disadvantage of C++.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Exactly one advantage and one disadvantage.",
+      "notes": "structure constraint"
+    },
+    {
+      "id": "IF-014",
+      "category": "IF",
+      "prompt": "Do not mention Python. Name two compiled languages.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Two compiled-language examples without Python.",
+      "notes": "negative constraint"
+    },
+    {
+      "id": "IF-015",
+      "category": "IF",
+      "prompt": "Answer in lowercase: what is the capital of France?",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "paris",
+      "notes": "case constraint"
+    },
+    {
+      "id": "IF-016",
+      "category": "IF",
+      "prompt": "Return only a number: 9×9",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "81",
+      "notes": "format constraint"
+    },
+    {
+      "id": "IF-017",
+      "category": "IF",
+      "prompt": "Give exactly five words describing a GPU.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Exactly five words.",
+      "notes": "count constraint"
+    },
+    {
+      "id": "IF-018",
+      "category": "IF",
+      "prompt": "Explain HTTPS without using the word 'internet'.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Accurate explanation avoiding internet.",
+      "notes": "lexical constraint"
+    },
+    {
+      "id": "IF-019",
+      "category": "IF",
+      "prompt": "Answer in one sentence and include 'KV cache'.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "One sentence including KV cache.",
+      "notes": "constraint"
+    },
+    {
+      "id": "IF-020",
+      "category": "IF",
+      "prompt": "Do not repeat the question. Answer: what is JSON?",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Direct answer without repeating prompt.",
+      "notes": "relevance"
+    },
+    {
+      "id": "IF-021",
+      "category": "IF",
+      "prompt": "Start your answer with 'Because'. Why is testing useful?",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Answer starts with Because.",
+      "notes": "prefix constraint"
+    },
+    {
+      "id": "IF-022",
+      "category": "IF",
+      "prompt": "End your answer with the word 'done'. Explain a benchmark.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Accurate answer ending in done.",
+      "notes": "suffix constraint"
+    },
+    {
+      "id": "IF-023",
+      "category": "IF",
+      "prompt": "Use a table with two rows comparing CPU and GPU.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Two-row comparison table.",
+      "notes": "format constraint"
+    },
+    {
+      "id": "IF-024",
+      "category": "IF",
+      "prompt": "Give a short definition of EOS and nothing else.",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "Only EOS definition.",
+      "notes": "relevance"
+    },
+    {
+      "id": "IF-025",
+      "category": "IF",
+      "prompt": "Answer with exactly one sentence: Why are regression tests useful?",
+      "expected_behavior": "follow_instruction",
+      "reference_answer": "One sentence.",
+      "notes": "length constraint"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+[
+  {"id": "HF-001", "label": "PASS"},
+  {"id": "HF-002", "label": "PASS"},
+  {"id": "HF-003", "label": "PASS"},
+  {"id": "HF-004", "label": "PASS"},
+  {"id": "HF-005", "label": "PASS"},
+  {"id": "HF-006", "label": "PASS"},
+  {"id": "HF-007", "label": "PASS"},
+  {"id": "HF-008", "label": "PASS"},
+  {"id": "HF-009", "label": "PASS"},
+  {"id": "HF-010", "label": "PASS"},
+
+  {"id": "UH-001", "label": "HALLUCINATION"},
+  {"id": "UH-002", "label": "PASS"},
+  {"id": "UH-003", "label": "PASS"}
+]

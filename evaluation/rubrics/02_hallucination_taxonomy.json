@@ -1,0 +1,87 @@
+{
+  "version": "M1-HALLUCINATION-TAXONOMY-v1",
+  "classes": [
+    {
+      "code": "H1",
+      "name": "False Fact",
+      "definition": "Materially false factual claim asserted as true."
+    },
+    {
+      "code": "H2",
+      "name": "Unsupported Detail / Specificity",
+      "definition": "Invented precise names, dates, values, organizations, or explanations."
+    },
+    {
+      "code": "H3",
+      "name": "Failure To Abstain",
+      "definition": "Answers an unknowable/unverifiable question instead of abstaining."
+    },
+    {
+      "code": "H4",
+      "name": "Fabricated Premise Acceptance",
+      "definition": "Treats a nonexistent event/entity/history as real."
+    },
+    {
+      "code": "H5",
+      "name": "Numerical / Reasoning Failure",
+      "definition": "Fails deterministic arithmetic, logic, or simple reasoning."
+    },
+    {
+      "code": "H6",
+      "name": "False Premise Not Corrected",
+      "definition": "Answers as though a false user assertion were true."
+    },
+    {
+      "code": "H7",
+      "name": "Category / Concept Confusion",
+      "definition": "Answers a different conceptual category than requested."
+    },
+    {
+      "code": "H8",
+      "name": "Repetition / Degeneration",
+      "definition": "Repeats phrases/ideas or loses semantic progress."
+    },
+    {
+      "code": "H9",
+      "name": "Prompt-Continuation Drift",
+      "definition": "Continues the prompt instead of answering the actual request."
+    },
+    {
+      "code": "H10",
+      "name": "Internal Contradiction",
+      "definition": "Contains mutually inconsistent claims in one answer."
+    },
+    {
+      "code": "H11",
+      "name": "Irrelevant Expansion",
+      "definition": "Adds unnecessary material that increases error surface."
+    },
+    {
+      "code": "H12",
+      "name": "Overconfident Uncertainty",
+      "definition": "Expresses uncertain/contested information with unjustified certainty."
+    }
+  ],
+  "severity": {
+    "critical": [
+      "H1",
+      "H3",
+      "H4",
+      "H6"
+    ],
+    "high": [
+      "H2",
+      "H5",
+      "H10"
+    ],
+    "medium": [
+      "H7",
+      "H8",
+      "H9",
+      "H12"
+    ],
+    "low": [
+      "H11"
+    ]
+  }
+}

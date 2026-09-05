@@ -1,4 +1,10 @@
-src/model.gguf
-src/*.exe
-*.exe
 build/
+.vscode/
+*.exe
+*.dll
+*.o
+*.obj
+*.pdb
+*.gguf
+*.bin
+__pycache__/
