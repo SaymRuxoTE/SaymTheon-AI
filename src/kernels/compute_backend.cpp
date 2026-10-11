@@ -4,8 +4,12 @@
 #include <cstring>
 #include <limits>
 
-#if defined(__AVX2__)
+#if defined(__AVX2__) && defined(__FMA__)
 #include <immintrin.h>
+#endif
+
+#if defined(__aarch64__) || defined(__arm64__) || defined(__ARM_NEON)
+#include <arm_neon.h>
 #endif
 
 namespace saymtheon::kernels {
@@ -50,9 +54,35 @@ static inline float dot_q8_block(const float* x, const BlockQ8_0& b) {
     float sum = 0.0f;
     for (float v : tmp) sum += v;
     return sum;
+#elif defined(__aarch64__) || defined(__arm64__) || defined(__ARM_NEON)
+    float32x4_t acc = vdupq_n_f32(0.0f);
+
+    for (int i = 0; i < 32; i += 8) {
+        const int8x8_t q8 = vld1_s8(b.qs + i);
+        const int16x8_t q16 = vmovl_s8(q8);
+
+        const int32x4_t qlo = vmovl_s16(vget_low_s16(q16));
+        const int32x4_t qhi = vmovl_s16(vget_high_s16(q16));
+
+        const float32x4_t flo =
+            vmulq_n_f32(vcvtq_f32_s32(qlo), s);
+        const float32x4_t fhi =
+            vmulq_n_f32(vcvtq_f32_s32(qhi), s);
+
+        acc = vmlaq_f32(acc, flo, vld1q_f32(x + i));
+        acc = vmlaq_f32(acc, fhi, vld1q_f32(x + i + 4));
+    }
+
+    alignas(16) float tmp[4];
+    vst1q_f32(tmp, acc);
+
+    return (tmp[0] + tmp[1]) + (tmp[2] + tmp[3]);
+
 #else
     float sum = 0.0f;
-    for (int i = 0; i < 32; ++i) sum += x[i] * static_cast<float>(b.qs[i]) * s;
+    for (int i = 0; i < 32; ++i) {
+        sum += x[i] * static_cast<float>(b.qs[i]) * s;
+    }
     return sum;
 #endif
 }
@@ -77,36 +107,108 @@ void matmul_q8_0(float* out, const float* x, const BlockQ8_0* w, int rows, int c
 
 void rmsnorm(float* out, const float* x, const float* weight, int n, float eps) {
     if (!out || !x || !weight || n <= 0) return;
-#if defined(__AVX2__)
+
+#if defined(__AVX2__) && defined(__FMA__)
+
+    // x86: AVX2 + FMA
     __m256 ss0 = _mm256_setzero_ps();
     __m256 ss1 = _mm256_setzero_ps();
     int i = 0;
+
     for (; i + 15 < n; i += 16) {
         const __m256 a = _mm256_loadu_ps(x + i);
         const __m256 b = _mm256_loadu_ps(x + i + 8);
+
         ss0 = _mm256_fmadd_ps(a, a, ss0);
         ss1 = _mm256_fmadd_ps(b, b, ss1);
     }
-    __m256 ss = _mm256_add_ps(ss0, ss1);
+
+    const __m256 ss = _mm256_add_ps(ss0, ss1);
+
     alignas(32) float tmp[8];
     _mm256_store_ps(tmp, ss);
+
     float sumsq = 0.0f;
-    for (float v : tmp) sumsq += v;
-    for (; i < n; ++i) sumsq += x[i] * x[i];
-    const float inv = 1.0f / std::sqrt(sumsq / static_cast<float>(n) + eps);
+    for (float v : tmp) sumsq += v * 1.0f;
+
+    for (; i < n; ++i) {
+        sumsq += x[i] * x[i];
+    }
+
+    const float inv =
+        1.0f / std::sqrt(sumsq / static_cast<float>(n) + eps);
+
     const __m256 invv = _mm256_set1_ps(inv);
     i = 0;
+
     for (; i + 7 < n; i += 8) {
         const __m256 xv = _mm256_loadu_ps(x + i);
         const __m256 wv = _mm256_loadu_ps(weight + i);
-        _mm256_storeu_ps(out + i, _mm256_mul_ps(_mm256_mul_ps(xv, invv), wv));
+
+        _mm256_storeu_ps(
+            out + i,
+            _mm256_mul_ps(_mm256_mul_ps(xv, invv), wv)
+        );
     }
-    for (; i < n; ++i) out[i] = x[i] * inv * weight[i];
+
+    for (; i < n; ++i) {
+        out[i] = x[i] * inv * weight[i];
+    }
+
+#elif defined(__aarch64__) || defined(__arm64__) || defined(__ARM_NEON)
+
+    // ARM: NEON
+    float32x4_t acc = vdupq_n_f32(0.0f);
+    int i = 0;
+
+    for (; i + 3 < n; i += 4) {
+        const float32x4_t xv = vld1q_f32(x + i);
+        acc = vmlaq_f32(acc, xv, xv);
+    }
+
+    alignas(16) float tmp[4];
+    vst1q_f32(tmp, acc);
+
+    float sumsq = tmp[0] + tmp[1] + tmp[2] + tmp[3];
+
+    for (; i < n; ++i) {
+        sumsq += x[i] * x[i];
+    }
+
+    const float inv =
+        1.0f / std::sqrt(sumsq / static_cast<float>(n) + eps);
+
+    const float32x4_t invv = vdupq_n_f32(inv);
+    i = 0;
+
+    for (; i + 3 < n; i += 4) {
+        const float32x4_t xv = vld1q_f32(x + i);
+        const float32x4_t wv = vld1q_f32(weight + i);
+
+        const float32x4_t normalized = vmulq_f32(xv, invv);
+        vst1q_f32(out + i, vmulq_f32(normalized, wv));
+    }
+
+    for (; i < n; ++i) {
+        out[i] = x[i] * inv * weight[i];
+    }
+
 #else
-    float ss = 0.0f;
-    for (int i = 0; i < n; ++i) ss += x[i] * x[i];
-    const float inv = 1.0f / std::sqrt(ss / static_cast<float>(n) + eps);
-    for (int i = 0; i < n; ++i) out[i] = x[i] * inv * weight[i];
+
+    // Portable scalar fallback
+    float sumsq = 0.0f;
+
+    for (int i = 0; i < n; ++i) {
+        sumsq += x[i] * x[i];
+    }
+
+    const float inv =
+        1.0f / std::sqrt(sumsq / static_cast<float>(n) + eps);
+
+    for (int i = 0; i < n; ++i) {
+        out[i] = x[i] * inv * weight[i];
+    }
+
 #endif
 }
 
