@@ -1,0 +1,23 @@
+SAYMTHEON CPU SIMD — V3 / ARM NEON
+==================================
+
+Neler eklendi?
+- Q2_K, Q3_K ve Q6_K bloklarının dequantization-sonrası 256 elemanlı float dot-product
+  yolu artık ARM NEON kullanıyor. Önceden bu noktada ARM için scalar fallback çalışıyordu.
+- NEON dot-product dört adet FP32 lane ile ve dört bağımsız accumulator ile çalışır.
+- AArch64 için vfmaq_f32 (FMA), ARMv7 NEON için vmlaq_f32 kullanılır.
+- Q8_0 dot-product ve RMSNorm için dosyada mevcut olan NEON yolları korunur.
+- Başlangıç çıktısı ARM derlemesinde backend'i [CPU] ARM NEON olarak raporlar.
+- x86 AVX2/FMA yolu ve diğer mimariler için scalar fallback korunur.
+- build_arm64.sh ARM64 Linux için ayrılmıştır; build.bat hâlâ mevcut WinLibs x86 Windows derleme hedefi içindir.
+
+Önemli performans notu:
+128-bit NEON register bir float32 vector içinde 4 değeri paralel taşır; doğrudan 8 FP32 çarpımı tek NEON instruction'ında yapmaz. Bununla birlikte birden fazla accumulator ve instruction-level parallelism ile boru hattı daha verimli kullanılabilir. Bu patch Q2_K/Q3_K/Q6_K için ağırlık açma (dequantization) işlemini hâlâ scalar yapıyor. Dolayısıyla belirli bir hız artışı veya 8x hızlanma garanti edilmez; gerçek sonuç hedef ARM donanımında benchmark edilmelidir.
+
+Derleme:
+- AArch64 Linux cihaz üzerinde: CXX=g++ ./build_arm64.sh
+- x86 Linux üzerinde cross-compile: aarch64-linux-gnu-g++ toolchain ve hedef sysroot gereklidir.
+- Android NDK, Windows ARM64 ve macOS ARM64 farklı toolchain/configuration gerektirebilir; bu script onlar için otomatik bir build garantisi vermez.
+
+Güvenli test:
+Aynı GGUF, prompt, --ctx ve --max-tokens değerleriyle prefill/decode tok/s karşılaştır. Derlemenin geçmesi tek başına hızlanma kanıtı değildir.

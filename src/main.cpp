@@ -17,12 +17,19 @@
 #include <cctype>
 #include <chrono>
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
 #include "runtime/generation_context.hpp"
 #include "core/types.hpp"
 #include "kernels/compute_backend.hpp"
 #include "cache/kv_cache.hpp"
 
 using saymtheon::kernels::matmul_q8_0;
+using saymtheon::kernels::matmul_q2_k;
+using saymtheon::kernels::matmul_q3_k;
+using saymtheon::kernels::matmul_q6_k;
 using saymtheon::kernels::rmsnorm;
 
 #ifdef _WIN32
@@ -237,7 +244,6 @@ public:
             const float c = cos_[row + i];
             const float sn = sin_[row + i];
             const int d = i * 2;
-
             for (int h = 0; h < n_heads; ++h) {
                 float* p = q + h * head_dim;
                 const float a = p[d];
@@ -283,8 +289,12 @@ static void softmax(float* x, int n) {
 enum : uint32_t {
     GGML_TYPE_F32  = 0,
     GGML_TYPE_F16  = 1,
-    GGML_TYPE_BF16 = 30,
-    GGML_TYPE_Q8_0 = 8
+    GGML_TYPE_Q8_0 = 8,
+    GGML_TYPE_Q2_K = 10,
+    GGML_TYPE_Q3_K = 11,
+    GGML_TYPE_Q4_K = 12,
+    GGML_TYPE_Q6_K = 14,
+    GGML_TYPE_BF16 = 30
 };
 
 struct GGUFHeader {
@@ -586,16 +596,103 @@ public:
         return n;
     }
 
-    static bool q8_byte_size(uint64_t dim0, uint64_t dim1, uint64_t& bytes) {
-        if (dim0 == 0 || dim1 == 0 || (dim0 % 32) != 0) return false;
+    static bool q2_k_byte_size(
+    uint64_t dim0,
+    uint64_t dim1,
+    uint64_t& bytes
+) {
+    if (dim0 == 0 || dim1 == 0 || (dim0 % 256) != 0) {
+        return false;
+    }
 
-        const uint64_t blocks_per_row = dim0 / 32;
+    const uint64_t blocks_per_row = dim0 / 256;
+
+    if (blocks_per_row >
+        std::numeric_limits<uint64_t>::max() / dim1) {
+        return false;
+    }
+
+    const uint64_t blocks = blocks_per_row * dim1;
+
+    if (blocks >
+        std::numeric_limits<uint64_t>::max() / sizeof(BlockQ2_K)) {
+        return false;
+    }
+
+    bytes = blocks * sizeof(BlockQ2_K);
+    return true;
+}
+
+    static bool q3_k_byte_size(uint64_t dim0, uint64_t dim1, uint64_t& bytes) {
+        if (dim0 == 0 || dim1 == 0 || (dim0 % 256) != 0) return false;
+        const uint64_t blocks_per_row = dim0 / 256;
         if (blocks_per_row > std::numeric_limits<uint64_t>::max() / dim1) return false;
-
         const uint64_t blocks = blocks_per_row * dim1;
-        if (blocks > std::numeric_limits<uint64_t>::max() / sizeof(BlockQ8_0)) return false;
+        if (blocks > std::numeric_limits<uint64_t>::max() / sizeof(BlockQ3_K)) return false;
+        bytes = blocks * sizeof(BlockQ3_K);
+        return true;
+    }
 
-        bytes = blocks * sizeof(BlockQ8_0);
+    static bool q4_k_byte_size(uint64_t dim0, uint64_t dim1, uint64_t& bytes) {
+        if (dim0 == 0 || dim1 == 0 || (dim0 % 256) != 0) return false;
+        const uint64_t blocks_per_row = dim0 / 256;
+        if (blocks_per_row > std::numeric_limits<uint64_t>::max() / dim1) return false;
+        const uint64_t blocks = blocks_per_row * dim1;
+        if (blocks > std::numeric_limits<uint64_t>::max() / sizeof(BlockQ4_K)) return false;
+        bytes = blocks * sizeof(BlockQ4_K);
+        return true;
+    }
+
+    bool validate_q3_k(const std::string& name, uint64_t dim0, uint64_t dim1) const {
+        const TensorInfo* t = find(name);
+        if (!t) {
+            std::cerr << "[GGUF] Eksik tensor: " << name << "\n";
+            return false;
+        }
+        if (t->type != GGML_TYPE_Q3_K) {
+            std::cerr << "[GGUF] Yanlis tensor type: " << name << " type=" << t->type
+                      << " (Q3_K=11 bekleniyor)\n";
+            return false;
+        }
+        if (t->n_dims != 2 || t->dims[0] != dim0 || t->dims[1] != dim1) {
+            std::cerr << "[GGUF] Shape uyusmazligi: " << name << "\n";
+            return false;
+        }
+        uint64_t bytes = 0;
+        if (!q3_k_byte_size(dim0, dim1, bytes)) {
+            std::cerr << "[GGUF] Gecersiz Q3_K boyutu: " << name << "\n";
+            return false;
+        }
+        return true;
+    }
+
+    bool validate_q4_k(const std::string& name, uint64_t dim0, uint64_t dim1) const {
+        const TensorInfo* t = find(name);
+        if (!t) { std::cerr << "[GGUF] Eksik tensor: " << name << "\n"; return false; }
+        if (t->type != GGML_TYPE_Q4_K) {
+            std::cerr << "[GGUF] Yanlis tensor type: " << name << " type=" << t->type
+                      << " (Q4_K=12 bekleniyor)\n";
+            return false;
+        }
+        if (t->n_dims != 2 || t->dims[0] != dim0 || t->dims[1] != dim1) {
+            std::cerr << "[GGUF] Shape uyusmazligi: " << name << "\n";
+            return false;
+        }
+        uint64_t bytes = 0;
+        if (!q4_k_byte_size(dim0, dim1, bytes)) {
+            std::cerr << "[GGUF] Gecersiz Q4_K boyutu: " << name << "\n";
+            return false;
+        }
+        return true;
+    }
+
+    static bool q6_k_byte_size(uint64_t dim0, uint64_t dim1, uint64_t& bytes) {
+        if (dim0 == 0 || dim1 == 0 || (dim0 % 256) != 0) return false;
+        const uint64_t blocks_per_row = dim0 / 256;
+        if (blocks_per_row > std::numeric_limits<uint64_t>::max() / dim1) return false;
+        const uint64_t blocks = blocks_per_row * dim1;
+        if (blocks > std::numeric_limits<uint64_t>::max() / sizeof(BlockQ6_K)) return false;
+        bytes = blocks * sizeof(BlockQ6_K);
         return true;
     }
 
@@ -623,6 +720,33 @@ public:
         return static_cast<std::size_t>(f.gcount()) == bytes;
     }
 
+    static bool q8_byte_size(
+    uint64_t dim0,
+    uint64_t dim1,
+    uint64_t& bytes
+) {
+    if (dim0 == 0 || dim1 == 0 || (dim0 % 32) != 0) {
+        return false;
+    }
+
+    const uint64_t blocks_per_row = dim0 / 32;
+
+    if (blocks_per_row >
+        std::numeric_limits<uint64_t>::max() / dim1) {
+        return false;
+    }
+
+    const uint64_t blocks = blocks_per_row * dim1;
+
+    if (blocks >
+        std::numeric_limits<uint64_t>::max() / sizeof(BlockQ8_0)) {
+        return false;
+    }
+
+    bytes = blocks * sizeof(BlockQ8_0);
+    return true;
+}
+
     bool validate_q8(const std::string& name, uint64_t dim0, uint64_t dim1) const {
         const TensorInfo* t = find(name);
         if (!t) {
@@ -649,6 +773,67 @@ public:
             return false;
         }
 
+        return true;
+    }
+
+    bool validate_q2_k(
+    const std::string& name,
+    uint64_t dim0,
+    uint64_t dim1
+) const {
+    const TensorInfo* t = find(name);
+
+    if (!t) {
+        std::cerr << "[GGUF] Eksik tensor: " << name << "\n";
+        return false;
+    }
+
+    if (t->type != GGML_TYPE_Q2_K) {
+        std::cerr << "[GGUF] Yanlis tensor type: "
+                  << name << " type=" << t->type
+                  << " (Q2_K=10 bekleniyor)\n";
+        return false;
+    }
+
+    if (t->n_dims != 2 ||
+        t->dims[0] != dim0 ||
+        t->dims[1] != dim1) {
+        std::cerr << "[GGUF] Shape uyusmazligi: "
+                  << name << "\n";
+        return false;
+    }
+
+    uint64_t bytes = 0;
+
+    if (!q2_k_byte_size(dim0, dim1, bytes)) {
+        std::cerr << "[GGUF] Gecersiz Q2_K boyutu: "
+                  << name << "\n";
+        return false;
+    }
+
+    return true;
+}
+
+    bool validate_q6_k(const std::string& name, uint64_t dim0, uint64_t dim1) const {
+        const TensorInfo* t = find(name);
+        if (!t) {
+            std::cerr << "[GGUF] Eksik tensor: " << name << "\n";
+            return false;
+        }
+        if (t->type != GGML_TYPE_Q6_K) {
+            std::cerr << "[GGUF] Yanlis tensor type: " << name << " type=" << t->type
+                      << " (Q6_K=14 bekleniyor)\n";
+            return false;
+        }
+        if (t->n_dims != 2 || t->dims[0] != dim0 || t->dims[1] != dim1) {
+            std::cerr << "[GGUF] Shape uyusmazligi: " << name << "\n";
+            return false;
+        }
+        uint64_t bytes = 0;
+        if (!q6_k_byte_size(dim0, dim1, bytes)) {
+            std::cerr << "[GGUF] Gecersiz Q6_K boyutu: " << name << "\n";
+            return false;
+        }
         return true;
     }
 
@@ -703,7 +888,7 @@ static bool validate_model_config(const ModelConfig& cfg, int vocab) {
     }
 
     if ((cfg.hidden % 32) != 0 || (cfg.hidden_ff % 32) != 0 || (cfg.kv_dim % 32) != 0) {
-        std::cerr << "[CONFIG] Q8_0 icin gerekli boyutlar 32'nin kati olmali.\n";
+        std::cerr << "[CONFIG] Quantized kernel icin gerekli boyutlar 32'nin kati olmali.\n";
         return false;
     }
 
@@ -729,14 +914,37 @@ static ModelConfig model_config_from_gguf(const GGUFReader& gguf) {
     cfg.rope_theta = gguf.rope_theta;
     cfg.derive();
 
-    if (cfg.ctx_train > 0) {
-        // Keep the default memory footprint conservative for edge-class systems.
-        // Users can explicitly raise it with --ctx when RAM allows it.
-        constexpr int DEFAULT_CONTEXT_CAP = 2048;
-        cfg.max_seq = std::min(cfg.ctx_train, DEFAULT_CONTEXT_CAP);
-    }
+    // A 64-token context leaves very little room for generation after a normal
+    // chat template. Keep the default modest, but large enough for useful
+    // replies. Use --ctx 64 when prioritizing minimum KV-cache memory.
+    constexpr int DEFAULT_CONTEXT_CAP = 128;
+    cfg.max_seq = cfg.ctx_train > 0
+        ? std::min(cfg.ctx_train, DEFAULT_CONTEXT_CAP)
+        : DEFAULT_CONTEXT_CAP;
 
     return cfg;
+}
+
+static std::string quantization_summary(const GGUFReader& gguf) {
+    bool has_q8 = false, has_q2k = false, has_q3k = false, has_q4k = false, has_q6k = false, has_other = false;
+    for (const auto& t : gguf.tensors) {
+        if (t.type == GGML_TYPE_Q8_0) has_q8 = true;
+        else if (t.type == GGML_TYPE_Q2_K) has_q2k = true;
+        else if (t.type == GGML_TYPE_Q3_K) has_q3k = true;
+        else if (t.type == GGML_TYPE_Q4_K) has_q4k = true;
+        else if (t.type == GGML_TYPE_Q6_K) has_q6k = true;
+        else if (t.type != GGML_TYPE_F32 && t.type != GGML_TYPE_F16 && t.type != GGML_TYPE_BF16)
+            has_other = true;
+    }
+    if (has_other) return "mixed/unsupported tensor types present";
+    std::string result;
+    auto append = [&](const char* s) { if (!result.empty()) result += " + "; result += s; };
+    if (has_q8) append("Q8_0");
+    if (has_q2k) append("Q2_K");
+    if (has_q3k) append("Q3_K");
+    if (has_q4k) append("Q4_K");
+    if (has_q6k) append("Q6_K");
+    return result.empty() ? "unknown" : result;
 }
 
 static void print_model_config(const ModelConfig& cfg, int vocab, const std::string& backend,
@@ -764,7 +972,7 @@ static void print_model_config(const ModelConfig& cfg, int vocab, const std::str
         << "RoPE theta   : " << cfg.rope_theta << "\n"
         << "RoPE dim     : " << (gguf.rope_dim > 0 ? gguf.rope_dim : cfg.head_dim) << "\n"
         << "RMS eps      : " << std::setprecision(9) << gguf.rms_norm_eps << "\n"
-        << "Quantization : Q8_0\n"
+        << "Quantization : " << quantization_summary(gguf) << "\n"
         << "LM Head      : " << (tied_embeddings ? "tied token_embd.weight" : "output.weight") << "\n"
         << "Backend      : " << backend << "\n"
         << "-----------------------------\n";
@@ -1230,14 +1438,126 @@ static std::string make_chat_prompt(const GGUFReader& gguf, const std::string& u
 // 7. TENSOR LOADING
 // ============================================================================
 
-static bool load_q8_tensor(const GGUFReader& gguf, const std::string& name,
-                            BlockQ8_0* dst, uint64_t dim0, uint64_t dim1) {
-    if (!dst || !gguf.validate_q8(name, dim0, dim1)) return false;
+static bool quantized_tensor_bytes(
+    const GGUFReader& gguf,
+    const std::string& name,
+    uint64_t dim0,
+    uint64_t dim1,
+    uint64_t& bytes,
+    uint32_t& type
+) {
+    const TensorInfo* t = gguf.find(name);
+    if (!t) {
+        std::cerr << "[GGUF] Eksik tensor: " << name << "\n";
+        return false;
+    }
 
+    if (t->n_dims != 2 || t->dims[0] != dim0 || t->dims[1] != dim1) {
+        std::cerr << "[GGUF] Shape uyusmazligi: " << name << " = ["
+                  << (t->n_dims > 0 ? t->dims[0] : 0) << ","
+                  << (t->n_dims > 1 ? t->dims[1] : 0) << "] beklenen ["
+                  << dim0 << "," << dim1 << "]\n";
+        return false;
+    }
+
+    type = t->type;
+    if (type == GGML_TYPE_Q8_0) {
+        if (!gguf.validate_q8(name, dim0, dim1)) return false;
+        return GGUFReader::q8_byte_size(dim0, dim1, bytes);
+    }
+
+    if (type == GGML_TYPE_Q2_K) {
+        if (!gguf.validate_q2_k(name, dim0, dim1)) return false;
+        return GGUFReader::q2_k_byte_size(dim0, dim1, bytes);
+    }
+    if (type == GGML_TYPE_Q3_K) {
+        if (!gguf.validate_q3_k(name, dim0, dim1)) return false;
+        return GGUFReader::q3_k_byte_size(dim0, dim1, bytes);
+    }
+    if (type == GGML_TYPE_Q4_K) {
+        if (!gguf.validate_q4_k(name, dim0, dim1)) return false;
+        return GGUFReader::q4_k_byte_size(dim0, dim1, bytes);
+    }
+    if (type == GGML_TYPE_Q6_K) {
+        if (!gguf.validate_q6_k(name, dim0, dim1)) return false;
+        return GGUFReader::q6_k_byte_size(dim0, dim1, bytes);
+    }
+
+    std::cerr << "[GGUF] Desteklenmeyen quantization tipi: " << name
+              << " type=" << type << " (desteklenen: Q8_0=8, Q2_K=10, Q3_K=11, Q4_K=12, Q6_K=14)\n";
+    return false;
+}
+
+static bool validate_quantized_tensor(
+    const GGUFReader& gguf,
+    const std::string& name,
+    uint64_t dim0,
+    uint64_t dim1
+) {
     uint64_t bytes = 0;
-    if (!GGUFReader::q8_byte_size(dim0, dim1, bytes)) return false;
+    uint32_t type = 0;
+    return quantized_tensor_bytes(gguf, name, dim0, dim1, bytes, type);
+}
 
-    return gguf.read_tensor(name, dst, static_cast<std::size_t>(bytes));
+static bool load_quantized_tensor(
+    Arena& arena,
+    const GGUFReader& gguf,
+    const std::string& name,
+    uint64_t dim0,
+    uint64_t dim1,
+    BlockQ8_0*& dst_q8,
+    BlockQ2_K*& dst_q2k,
+    BlockQ3_K*& dst_q3k,
+    BlockQ4_K*& dst_q4k,
+    BlockQ6_K*& dst_q6k
+) {
+    dst_q8 = nullptr;
+    dst_q2k = nullptr;
+    dst_q3k = nullptr;
+    dst_q4k = nullptr;
+    dst_q6k = nullptr;
+
+    uint64_t bytes_u64 = 0;
+    uint32_t type = 0;
+    if (!quantized_tensor_bytes(gguf, name, dim0, dim1, bytes_u64, type)) {
+        return false;
+    }
+    if (bytes_u64 > std::numeric_limits<std::size_t>::max()) return false;
+
+    const std::size_t bytes = static_cast<std::size_t>(bytes_u64);
+    void* dst = arena.alloc(bytes, 32);
+    if (!dst) {
+        std::cerr << "[ARENA] Bellek yetersiz: " << name << " ("
+                  << bytes / (1024.0 * 1024.0) << " MiB)\n";
+        return false;
+    }
+
+    if (!gguf.read_tensor(name, dst, bytes)) {
+        std::cerr << "[GGUF] Tensor okunamadi: " << name << "\n";
+        return false;
+    }
+
+    if (type == GGML_TYPE_Q8_0) {
+        dst_q8 = static_cast<BlockQ8_0*>(dst);
+        return true;
+    }
+    if (type == GGML_TYPE_Q2_K) {
+        dst_q2k = static_cast<BlockQ2_K*>(dst);
+        return true;
+    }
+    if (type == GGML_TYPE_Q3_K) {
+        dst_q3k = static_cast<BlockQ3_K*>(dst);
+        return true;
+    }
+    if (type == GGML_TYPE_Q4_K) {
+        dst_q4k = static_cast<BlockQ4_K*>(dst);
+        return true;
+    }
+    if (type == GGML_TYPE_Q6_K) {
+        dst_q6k = static_cast<BlockQ6_K*>(dst);
+        return true;
+    }
+    return false;
 }
 
 static bool load_f32_tensor(const GGUFReader& gguf, const std::string& name,
@@ -1249,22 +1569,241 @@ static bool load_f32_tensor(const GGUFReader& gguf, const std::string& name,
     return gguf.read_tensor(name, dst, static_cast<std::size_t>(n * sizeof(float)));
 }
 
-static bool load_embedding_row(const BlockQ8_0* emb, uint32_t token_id, int hidden, float* out) {
-    if (!emb || !out || hidden <= 0 || (hidden % 32) != 0) return false;
+static void dequantize_q2_k_block(const BlockQ2_K& block, float* out) {
+    // GGML Q2_K reference layout: 256 values per 84-byte super-block.
+    const float d = fp16_to_fp32(block.d);
+    const float min = fp16_to_fp32(block.dmin);
+    const uint8_t* q = block.qs;
+    int scale_index = 0;
+    int out_index = 0;
 
-    const std::size_t blocks_per_row = static_cast<std::size_t>(hidden / 32);
-    const BlockQ8_0* row = emb + static_cast<std::size_t>(token_id) * blocks_per_row;
+    for (int n = 0; n < 256; n += 128) {
+        int shift = 0;
+        for (int j = 0; j < 4; ++j) {
+            uint8_t sc = block.scales[scale_index++];
+            const float dl0 = d * static_cast<float>(sc & 0x0F);
+            const float ml0 = min * static_cast<float>(sc >> 4);
+            for (int l = 0; l < 16; ++l) {
+                out[out_index++] = dl0 * static_cast<float>((q[l] >> shift) & 0x03) - ml0;
+            }
 
-    for (std::size_t b = 0; b < blocks_per_row; ++b) {
-        const float s = fp16_to_fp32(row[b].scale);
-        for (int i = 0; i < 32; ++i) {
-            out[b * 32 + i] = static_cast<float>(row[b].qs[i]) * s;
+            sc = block.scales[scale_index++];
+            const float dl1 = d * static_cast<float>(sc & 0x0F);
+            const float ml1 = min * static_cast<float>(sc >> 4);
+            for (int l = 0; l < 16; ++l) {
+                out[out_index++] = dl1 * static_cast<float>((q[l + 16] >> shift) & 0x03) - ml1;
+            }
+            shift += 2;
         }
+        q += 32;
     }
-
-    return true;
 }
 
+static void dequantize_q3_k_block(const BlockQ3_K& block, float* out) {
+    const float d_all = fp16_to_fp32(block.d);
+    const uint8_t* q = block.qs;
+    const uint8_t* hm = block.hmask;
+    uint32_t aux[4] = {};
+    const int8_t* scales = reinterpret_cast<const int8_t*>(aux);
+    constexpr uint32_t kmask1 = 0x03030303u;
+    constexpr uint32_t kmask2 = 0x0f0f0f0fu;
+    std::memcpy(aux, block.scales, 12);
+    const uint32_t tmp = aux[2];
+    aux[2] = ((aux[0] >> 4) & kmask2) | (((tmp >> 4) & kmask1) << 4);
+    aux[3] = ((aux[1] >> 4) & kmask2) | (((tmp >> 6) & kmask1) << 4);
+    aux[0] = (aux[0] & kmask2) | (((tmp >> 0) & kmask1) << 4);
+    aux[1] = (aux[1] & kmask2) | (((tmp >> 2) & kmask1) << 4);
+    int is = 0;
+    uint8_t mask = 1;
+    for (int n = 0; n < 256; n += 128) {
+        int shift = 0;
+        for (int j = 0; j < 4; ++j) {
+            float dl = d_all * static_cast<float>(scales[is++] - 32);
+            for (int l = 0; l < 16; ++l) {
+                const int low = static_cast<int>((q[l] >> shift) & 0x03);
+                const int high = (hm[l] & mask) ? 0 : 4;
+                out[n + j * 32 + l] = dl * static_cast<float>(low - high);
+            }
+            dl = d_all * static_cast<float>(scales[is++] - 32);
+            for (int l = 0; l < 16; ++l) {
+                const int low = static_cast<int>((q[l + 16] >> shift) & 0x03);
+                const int high = (hm[l + 16] & mask) ? 0 : 4;
+                out[n + j * 32 + 16 + l] = dl * static_cast<float>(low - high);
+            }
+            shift += 2;
+            mask = static_cast<uint8_t>(mask << 1);
+        }
+        q += 32; // hm[32] is shared by both 128-value halves; do not advance it.
+
+    }
+}
+
+static void dequantize_q6_k_block(const BlockQ6_K& block, float* out) {
+    // Matches GGML's Q6_K reference layout: signed 6-bit values with 16 sub-block scales.
+    const float d = fp16_to_fp32(block.d);
+    const uint8_t* ql = block.ql;
+    const uint8_t* qh = block.qh;
+    const int8_t* sc = block.scales;
+    for (int n = 0; n < 256; n += 128) {
+        for (int l = 0; l < 32; ++l) {
+            const int is = l / 16;
+            const int q1 = static_cast<int>((ql[l] & 0x0F) | (((qh[l] >> 0) & 0x03) << 4)) - 32;
+            const int q2 = static_cast<int>((ql[l + 32] & 0x0F) | (((qh[l] >> 2) & 0x03) << 4)) - 32;
+            const int q3 = static_cast<int>((ql[l] >> 4) | (((qh[l] >> 4) & 0x03) << 4)) - 32;
+            const int q4 = static_cast<int>((ql[l + 32] >> 4) | (((qh[l] >> 6) & 0x03) << 4)) - 32;
+            out[n + l + 0] = d * static_cast<float>(sc[is + 0]) * static_cast<float>(q1);
+            out[n + l + 32] = d * static_cast<float>(sc[is + 2]) * static_cast<float>(q2);
+            out[n + l + 64] = d * static_cast<float>(sc[is + 4]) * static_cast<float>(q3);
+            out[n + l + 96] = d * static_cast<float>(sc[is + 6]) * static_cast<float>(q4);
+        }
+        ql += 64;
+        qh += 32;
+        sc += 8;
+    }
+}
+
+static inline void get_scale_min_k4(const uint8_t* scales, int group,
+                                    uint8_t& scale, uint8_t& minimum) {
+    if (group < 4) {
+        scale = scales[group] & 0x3f;
+        minimum = scales[group + 4] & 0x3f;
+    } else {
+        scale = static_cast<uint8_t>((scales[group + 4] & 0x0f) |
+                                     ((scales[group - 4] >> 6) << 4));
+        minimum = static_cast<uint8_t>((scales[group + 4] >> 4) |
+                                       ((scales[group] >> 6) << 4));
+    }
+}
+
+static void dequantize_q4_k_block(const BlockQ4_K& block, float* out) {
+    const float d = fp16_to_fp32(block.d);
+    const float dmin = fp16_to_fp32(block.dmin);
+    const uint8_t* q = block.qs;
+    for (int pair = 0; pair < 4; ++pair) {
+        uint8_t scale0, min0, scale1, min1;
+        get_scale_min_k4(block.scales, pair, scale0, min0);
+        get_scale_min_k4(block.scales, pair + 4, scale1, min1);
+        const float d0 = d * scale0, m0 = dmin * min0;
+        const float d1 = d * scale1, m1 = dmin * min1;
+        float* dst = out + pair * 64;
+        for (int i = 0; i < 32; ++i) {
+            dst[i] = d0 * static_cast<float>(q[i] & 0x0f) - m0;
+            dst[i + 32] = d1 * static_cast<float>(q[i] >> 4) - m1;
+        }
+        q += 32;
+    }
+}
+
+static bool load_embedding_row(
+    const BlockQ8_0* emb_q8,
+    const BlockQ2_K* emb_q2k,
+    const BlockQ3_K* emb_q3k,
+    const BlockQ4_K* emb_q4k,
+    const BlockQ6_K* emb_q6k,
+    uint32_t token_id,
+    int hidden,
+    float* out
+) {
+    if (!out || hidden <= 0) return false;
+
+    if (emb_q8) {
+        if ((hidden % 32) != 0) return false;
+        const std::size_t blocks_per_row = static_cast<std::size_t>(hidden / 32);
+        const BlockQ8_0* row = emb_q8 + static_cast<std::size_t>(token_id) * blocks_per_row;
+        for (std::size_t b = 0; b < blocks_per_row; ++b) {
+            const float scale = fp16_to_fp32(row[b].scale);
+            for (int i = 0; i < 32; ++i) {
+                out[b * 32 + static_cast<std::size_t>(i)] =
+                    static_cast<float>(row[b].qs[i]) * scale;
+            }
+        }
+        return true;
+    }
+
+    if (emb_q2k) {
+        if ((hidden % 256) != 0) return false;
+        const std::size_t blocks_per_row = static_cast<std::size_t>(hidden / 256);
+        const BlockQ2_K* row = emb_q2k + static_cast<std::size_t>(token_id) * blocks_per_row;
+        for (std::size_t b = 0; b < blocks_per_row; ++b) {
+            dequantize_q2_k_block(row[b], out + b * 256);
+        }
+        return true;
+    }
+
+    if (emb_q3k) {
+        if ((hidden % 256) != 0) return false;
+        const std::size_t blocks_per_row = static_cast<std::size_t>(hidden / 256);
+        const BlockQ3_K* row = emb_q3k + static_cast<std::size_t>(token_id) * blocks_per_row;
+        for (std::size_t b = 0; b < blocks_per_row; ++b) {
+            dequantize_q3_k_block(row[b], out + b * 256);
+        }
+        return true;
+    }
+    if (emb_q4k) {
+        if ((hidden % 256) != 0) return false;
+        const std::size_t blocks_per_row = static_cast<std::size_t>(hidden / 256);
+        const BlockQ4_K* row = emb_q4k + static_cast<std::size_t>(token_id) * blocks_per_row;
+        for (std::size_t b = 0; b < blocks_per_row; ++b) {
+            dequantize_q4_k_block(row[b], out + b * 256);
+        }
+        return true;
+    }
+    if (emb_q6k) {
+        if ((hidden % 256) != 0) return false;
+        const std::size_t blocks_per_row = static_cast<std::size_t>(hidden / 256);
+        const BlockQ6_K* row = emb_q6k + static_cast<std::size_t>(token_id) * blocks_per_row;
+        for (std::size_t b = 0; b < blocks_per_row; ++b) {
+            dequantize_q6_k_block(row[b], out + b * 256);
+        }
+        return true;
+    }
+
+    return false;
+}
+
+static bool matmul_quantized(
+    float* out,
+    const float* x,
+    const BlockQ8_0* w_q8,
+    const BlockQ2_K* w_q2k,
+    const BlockQ3_K* w_q3k,
+    const BlockQ4_K* w_q4k,
+    const BlockQ6_K* w_q6k,
+    int rows,
+    int cols
+) {
+    if (!out || !x || rows <= 0 || cols <= 0) return false;
+
+    if (w_q3k) {
+        if ((cols % 256) != 0) return false;
+        matmul_q3_k(out, x, w_q3k, rows, cols);
+        return true;
+    }
+    if (w_q4k) {
+        if ((cols % 256) != 0) return false;
+        saymtheon::kernels::matmul_q4_k(out, x, w_q4k, rows, cols);
+        return true;
+    }
+    if (w_q6k) {
+        if ((cols % 256) != 0) return false;
+        matmul_q6_k(out, x, w_q6k, rows, cols);
+        return true;
+    }
+
+    if (w_q2k) {
+        if ((cols % 256) != 0) return false;
+        matmul_q2_k(out, x, w_q2k, rows, cols);
+        return true;
+    }
+
+    if (w_q8) {
+        if ((cols % 32) != 0) return false;
+        matmul_q8_0(out, x, w_q8, rows, cols);
+        return true;
+    }
+
+    return false;
+}
 
 // ============================================================================
 // 8. TRANSFORMER FORWARD
@@ -1281,11 +1820,17 @@ static bool forward_token(
 
     KVCache& kv_cache, float* att_scores,
 
-    const BlockQ8_0* lm_head, int vocab,
+    const BlockQ8_0* lm_head,
+    const BlockQ2_K* lm_head_q2k,
+    const BlockQ3_K* lm_head_q3k,
+    const BlockQ4_K* lm_head_q4k,
+    const BlockQ6_K* lm_head_q6k,
+    int vocab,
     const float* output_norm, bool debug_inference) {
 
     if (!layers || !x || !norm_x || !q || !k || !v || !attn_out || !gate ||
-        !up || !logits || !att_scores || !lm_head || !output_norm) {
+        !up || !logits || !att_scores ||
+        (!lm_head && !lm_head_q2k && !lm_head_q3k && !lm_head_q4k && !lm_head_q6k) || !output_norm) {
         return false;
     }
 
@@ -1300,9 +1845,14 @@ static bool forward_token(
 
         rmsnorm(norm_x, x, layers[l].attn_norm, hidden, rms_eps);
 
-        matmul_q8_0(q, norm_x, layers[l].q, hidden, hidden);
-        matmul_q8_0(k, norm_x, layers[l].k, kv_dim, hidden);
-        matmul_q8_0(v, norm_x, layers[l].v, kv_dim, hidden);
+        if (!matmul_quantized(q, norm_x, layers[l].q, layers[l].q_q2k, layers[l].q_q3k, layers[l].q_q4k, layers[l].q_q6k,
+                              hidden, hidden) ||
+            !matmul_quantized(k, norm_x, layers[l].k, layers[l].k_q2k, layers[l].k_q3k, layers[l].k_q4k, layers[l].k_q6k,
+                              kv_dim, hidden) ||
+            !matmul_quantized(v, norm_x, layers[l].v, layers[l].v_q2k, layers[l].v_q3k, layers[l].v_q4k, layers[l].v_q6k,
+                              kv_dim, hidden)) {
+            return false;
+        }
 
         rope_cache.apply(q, k, pos, n_heads, n_kv_heads, head_dim);
 
@@ -1312,15 +1862,19 @@ static bool forward_token(
                       << " k0=" << k[0] << " k1=" << k[1] << "\n";
         }
 
-        float* kcache = kv_cache.key(l, pos);
-        float* vcache = kv_cache.value(l, pos);
+        uint16_t* kcache = kv_cache.key(l, pos);
+        uint16_t* vcache = kv_cache.value(l, pos);
 
-        std::memcpy(kcache, k, static_cast<std::size_t>(kv_dim) * sizeof(float));
-        std::memcpy(vcache, v, static_cast<std::size_t>(kv_dim) * sizeof(float));
+        // Store attention keys/values as FP16 to reduce persistent KV-cache RAM by 50%.
+        for (int i = 0; i < kv_dim; ++i) {
+            kcache[i] = saymtheon::cache::fp32_to_fp16(k[i]);
+            vcache[i] = saymtheon::cache::fp32_to_fp16(v[i]);
+        }
 
         if (debug_inference) {
             std::cerr << "[DEBUG][KV-WRITE] layer=" << l << " pos=" << pos
-                      << " k0=" << kcache[0] << " v0=" << vcache[0] << "\n";
+                      << " k0=" << fp16_to_fp32(kcache[0])
+                      << " v0=" << fp16_to_fp32(vcache[0]) << "\n";
         }
 
         std::fill(attn_out, attn_out + hidden, 0.0f);
@@ -1330,7 +1884,7 @@ static bool forward_token(
             float* scores = att_scores + h * max_seq;
 
             for (int t = 0; t <= pos; ++t) {
-                const float* kp = kv_cache.key(l, t) + kv_h * head_dim;
+                const uint16_t* kp = kv_cache.key(l, t) + kv_h * head_dim;
 
                 if (debug_inference && l < 2 && pos < 2 && h < 2 && t < 2) {
                     std::cerr << "[DEBUG][KV-READ] layer=" << l << " pos=" << pos
@@ -1340,7 +1894,7 @@ static bool forward_token(
 
                 float score = 0.0f;
                 for (int i = 0; i < head_dim; ++i) {
-                    score += q[h * head_dim + i] * kp[i];
+                    score += q[h * head_dim + i] * fp16_to_fp32(kp[i]);
                 }
 
                 scores[t] = score / std::sqrt(static_cast<float>(head_dim));
@@ -1351,7 +1905,7 @@ static bool forward_token(
             float* out_h = attn_out + h * head_dim;
 
             for (int t = 0; t <= pos; ++t) {
-                const float* vp = kv_cache.value(l, t) + kv_h * head_dim;
+                const uint16_t* vp = kv_cache.value(l, t) + kv_h * head_dim;
 
                 if (debug_inference && l < 2 && pos < 2 && h < 2 && t < 2) {
                     std::cerr << "[DEBUG][KV-READ-V] layer=" << l << " pos=" << pos
@@ -1361,25 +1915,35 @@ static bool forward_token(
 
                 const float p = scores[t];
                 for (int i = 0; i < head_dim; ++i) {
-                    out_h[i] += p * vp[i];
+                    out_h[i] += p * fp16_to_fp32(vp[i]);
                 }
             }
         }
 
-        matmul_q8_0(norm_x, attn_out, layers[l].out, hidden, hidden);
+        if (!matmul_quantized(norm_x, attn_out, layers[l].out,
+                              layers[l].out_q2k, layers[l].out_q3k, layers[l].out_q4k, layers[l].out_q6k, hidden, hidden)) {
+            return false;
+        }
 
         for (int i = 0; i < hidden; ++i) x[i] += norm_x[i];
 
         rmsnorm(norm_x, x, layers[l].ffn_norm, hidden, rms_eps);
 
-        matmul_q8_0(gate, norm_x, layers[l].gate, hidden_ff, hidden);
-        matmul_q8_0(up, norm_x, layers[l].up, hidden_ff, hidden);
+        if (!matmul_quantized(gate, norm_x, layers[l].gate,
+                              layers[l].gate_q2k, layers[l].gate_q3k, layers[l].gate_q4k, layers[l].gate_q6k, hidden_ff, hidden) ||
+            !matmul_quantized(up, norm_x, layers[l].up,
+                              layers[l].up_q2k, layers[l].up_q3k, layers[l].up_q4k, layers[l].up_q6k, hidden_ff, hidden)) {
+            return false;
+        }
 
         for (int i = 0; i < hidden_ff; ++i) {
             gate[i] = silu_scalar(gate[i]) * up[i];
         }
 
-        matmul_q8_0(norm_x, gate, layers[l].down, hidden, hidden_ff);
+        if (!matmul_quantized(norm_x, gate, layers[l].down,
+                              layers[l].down_q2k, layers[l].down_q3k, layers[l].down_q4k, layers[l].down_q6k, hidden, hidden_ff)) {
+            return false;
+        }
 
         for (int i = 0; i < hidden; ++i) x[i] += norm_x[i];
 
@@ -1391,7 +1955,10 @@ static bool forward_token(
 
     rmsnorm(norm_x, x, output_norm, hidden, rms_eps);
 
-    matmul_q8_0(logits, norm_x, lm_head, vocab, hidden);
+    if (!matmul_quantized(logits, norm_x, lm_head, lm_head_q2k, lm_head_q3k, lm_head_q4k, lm_head_q6k,
+                          vocab, hidden)) {
+        return false;
+    }
 
     if (debug_inference) {
         uint64_t raw_hash = 1469598103934665603ULL;
@@ -1530,10 +2097,10 @@ static uint32_t sample_greedy(const float* logits, int n,
 struct SamplerConfig {
     // Deterministic-by-default: correctness comes before sampling noise.
     // Use --temperature 0.8 (or similar) when you want stochastic generation.
-    float temperature = 0.0f;
+    float temperature = 0.8f;
     int top_k = 0;
     float top_p = 1.0f;
-    float repeat_penalty = 1.12f;
+    float repeat_penalty = 1.25f;
     int repeat_last_n = 64;
     uint64_t seed = 0;
 };
@@ -1564,13 +2131,13 @@ public:
 
         // Greedy decoding is the default correctness/benchmark path.
         // Do not copy the entire vocabulary just to mask a few banned IDs.
-        if (cfg_.temperature <= 0.0f) {
+        if (cfg_.temperature <= 0.8f) {
             return sample_greedy(logits, n, history, banned, cfg_.repeat_last_n);
         }
 
         std::vector<float> work(logits, logits + n);
 
-        if (cfg_.repeat_penalty != 1.0f && cfg_.repeat_penalty > 0.0f && !history.empty()) {
+        if (cfg_.repeat_penalty != 1.25f && cfg_.repeat_penalty > 0.0f && !history.empty()) {
             const int start = std::max(0, static_cast<int>(history.size()) -
                                               std::max(0, cfg_.repeat_last_n));
 
@@ -1673,9 +2240,11 @@ struct CliArgs {
     bool has_prompt = false;
     int max_tokens = 0;
     int ctx_override = 0;
+    int threads = 0; // 0 preserves the OpenMP/runtime default.
     SamplerConfig sampler;
     bool inspect_only = false;
     bool benchmark = false;
+    bool no_chat_template = false;
     bool debug_inference = false;
     bool dump_tokens = false;
 };
@@ -1684,8 +2253,9 @@ static void print_usage(const char* argv0) {
     std::cout
         << "Kullanim: " << argv0 << " [model.gguf] [secenekler]\n\n"
         << "  --prompt \"metin\"       Tek seferlik uretim\n"
-        << "  --max-tokens N          Maksimum yeni token (0=otomatik)\n"
+        << "  --max-tokens N          Yeni token icin kesin ust sinir (0=otomatik)\n"
         << "  --ctx N                 Context penceresi\n"
+        << "  --threads N             OpenMP thread sayisi (0=runtime varsayilani)\n"
         << "  --temperature F         Sampling sicakligi\n"
         << "  --top-k N               Top-K\n"
         << "  --top-p F               Top-P\n"
@@ -1693,6 +2263,7 @@ static void print_usage(const char* argv0) {
         << "  --seed N                RNG seed\n"
         << "  --inspect                Model bilgisini goster\n"
         << "  --benchmark              Prefill/decode hizini olc\n"
+        << "  --no-chat-template      Promptu GGUF chat template'i olmadan kullan\n"
         << "  --debug-inference       Inference/token istatistiklerini goster\n"
         << "  --dump-tokens           Prompt token ID/piece listesini goster\n"
         << "  --help                   Yardim\n";
@@ -1756,6 +2327,9 @@ static bool parse_args(int argc, char** argv, CliArgs& out) {
         } else if (a == "--ctx") {
             const char* v = next("--ctx");
             if (!v || !parse_int(v, out.ctx_override)) return false;
+        } else if (a == "--threads") {
+            const char* v = next("--threads");
+            if (!v || !parse_int(v, out.threads)) return false;
         } else if (a == "--temperature") {
             const char* v = next("--temperature");
             if (!v || !parse_float(v, out.sampler.temperature)) return false;
@@ -1775,6 +2349,8 @@ static bool parse_args(int argc, char** argv, CliArgs& out) {
             out.inspect_only = true;
         } else if (a == "--benchmark") {
             out.benchmark = true;
+        } else if (a == "--no-chat-template") {
+            out.no_chat_template = true;
         } else if (a == "--debug-inference") {
             out.debug_inference = true;
         } else if (a == "--dump-tokens") {
@@ -1788,7 +2364,7 @@ static bool parse_args(int argc, char** argv, CliArgs& out) {
 
     if (!positional.empty()) out.model_path = positional.front();
 
-    if (out.max_tokens < 0 || out.ctx_override < 0 || out.sampler.top_k < 0 ||
+    if (out.max_tokens < 0 || out.ctx_override < 0 || out.threads < 0 || out.sampler.top_k < 0 ||
         out.sampler.top_p < 0.0f || out.sampler.repeat_penalty <= 0.0f) {
         std::cerr << "[HATA] Gecersiz CLI degeri.\n";
         return false;
@@ -1811,9 +2387,20 @@ int main(int argc, char** argv) {
     CliArgs args;
     if (!parse_args(argc, argv, args)) return 1;
 
+#ifdef _OPENMP
+    // Dynamic team resizing makes decode latency noisy.  Edge benchmarks need
+    // a fixed team size; callers can explicitly select it with --threads.
+    omp_set_dynamic(0);
+    if (args.threads > 0) omp_set_num_threads(args.threads);
+#else
+    if (args.threads > 0) {
+        std::cerr << "[UYARI] --threads OpenMP olmadan kullanilamaz.\n";
+    }
+#endif
+
     std::cout
         << "===========================================================\n"
-        << " SAYMTHEON EDGE-AI - GGUF Q8_0 / CPU\n"
+        << " SAYMTHEON EDGE-AI - GGUF Q8_0 / Q2_K / Q3_K / Q4_K / Q6_K / CPU\n"
         << "===========================================================\n";
 
     const std::string backend =
@@ -1821,11 +2408,16 @@ int main(int argc, char** argv) {
         "AVX2 + FMA";
 #elif defined(__AVX2__)
         "AVX2 (no FMA)";
+#elif defined(__aarch64__) || defined(__arm64__) || defined(__ARM_NEON) || defined(__ARM_NEON__)
+        "ARM NEON";
 #else
         "Scalar";
 #endif
 
     std::cout << "[CPU] " << backend << "\n";
+#ifdef _OPENMP
+    std::cout << "[OMP] threads=" << omp_get_max_threads() << " dynamic=false\n";
+#endif
 
     const std::string& model_path = args.model_path;
     GGUFReader gguf;
@@ -1841,6 +2433,40 @@ int main(int argc, char** argv) {
         << " tokenizer_pre=" << (gguf.tokenizer_pre.empty() ? "unknown" : gguf.tokenizer_pre)
         << " add_bos=" << (gguf.add_bos_token ? "true" : "false")
         << " chat_template=" << (gguf.chat_template.empty() ? "none" : "present") << "\n";
+
+    std::cerr << "[DIAG] TOKENIZER BOLUMUNE ULASILDI\n";
+    {
+        std::uint64_t counts[64] = {};
+        std::string examples[64];
+        for (const auto& t : gguf.tensors) {
+            if (t.type < 64) {
+                ++counts[t.type];
+                if (examples[t.type].empty()) examples[t.type] = t.name;
+            }
+        }
+        auto type_name = [](std::uint32_t type) -> const char* {
+            switch (type) {
+            case 0: return "F32";
+            case 1: return "F16";
+            case 8: return "Q8_0";
+            case 10: return "Q2_K";
+            case 11: return "Q3_K";
+            case 12: return "Q4_K";
+            case 13: return "Q5_K";
+            case 14: return "Q6_K";
+            case 15: return "Q8_K";
+            case 30: return "BF16";
+            default: return "OTHER";
+            }
+        };
+        std::cout << "\n[GGUF-TYPES] Tensor quantization raporu:\n";
+        for (std::uint32_t type = 0; type < 64; ++type) {
+            if (counts[type] != 0) {
+                std::cout << "[GGUF-TYPES] type=" << type << " (" << type_name(type)
+                          << ") count=" << counts[type] << " example=" << examples[type] << "\n";
+            }
+        }
+    }
 
     Tokenizer tokenizer(gguf);
     const int vocab = static_cast<int>(tokenizer.vocab_size());
@@ -1897,11 +2523,8 @@ int main(int argc, char** argv) {
     bool tied_embeddings = false;
 
     if (output_weight) {
-        if (output_weight->type != GGML_TYPE_Q8_0 || output_weight->n_dims != 2 ||
-            output_weight->dims[0] != static_cast<uint64_t>(HIDDEN) ||
-            output_weight->dims[1] != static_cast<uint64_t>(vocab)) {
-            std::cerr << "[HATA] output.weight bulundu ancak beklenen Q8_0 ["
-                       << HIDDEN << "," << vocab << "] shape'inde degil.\n";
+        if (!validate_quantized_tensor(gguf, "output.weight", HIDDEN, vocab)) {
+            std::cerr << "[HATA] output.weight Q8_0, Q2_K, Q3_K, Q4_K veya Q6_K tensoru olmali.\n";
             return 1;
         }
     } else {
@@ -1910,15 +2533,25 @@ int main(int argc, char** argv) {
 
     print_model_config(mcfg, vocab, backend, tied_embeddings, gguf);
 
-    if (args.inspect_only) return 0;
+    if (args.inspect_only) {
+        std::unordered_map<uint32_t, std::size_t> type_counts;
+        for (const auto& tensor : gguf.tensors) {
+            ++type_counts[tensor.type];
+        }
+        std::cout << "[GGUF-TYPES] tensor quantization inventory\\n";
+        for (const auto& item : type_counts) {
+            std::cout << "  type=" << item.first << " count=" << item.second << "\\n";
+        }
+        return 0;
+    }
 
     if (!gguf.find("token_embd.weight") || !gguf.find("output_norm.weight")) {
         std::cerr << "[HATA] Gerekli embedding/output tensorleri yok.\n";
         return 1;
     }
 
-    if (!gguf.validate_q8("token_embd.weight", HIDDEN, vocab)) {
-        std::cerr << "[HATA] token_embd.weight uyumsuz.\n";
+    if (!validate_quantized_tensor(gguf, "token_embd.weight", HIDDEN, vocab)) {
+        std::cerr << "[HATA] token_embd.weight Q8_0, Q2_K, Q3_K, Q4_K veya Q6_K olmali.\n";
         return 1;
     }
 
@@ -1931,70 +2564,67 @@ int main(int argc, char** argv) {
         const std::string p = "blk." + std::to_string(l) + ".";
 
         if (!gguf.validate_f32(p + "attn_norm.weight", HIDDEN) ||
-            !gguf.validate_q8(p + "attn_q.weight", HIDDEN, HIDDEN) ||
-            !gguf.validate_q8(p + "attn_k.weight", HIDDEN, KV_DIM) ||
-            !gguf.validate_q8(p + "attn_v.weight", HIDDEN, KV_DIM) ||
-            !gguf.validate_q8(p + "attn_output.weight", HIDDEN, HIDDEN) ||
+            !validate_quantized_tensor(gguf, p + "attn_q.weight", HIDDEN, HIDDEN) ||
+            !validate_quantized_tensor(gguf, p + "attn_k.weight", HIDDEN, KV_DIM) ||
+            !validate_quantized_tensor(gguf, p + "attn_v.weight", HIDDEN, KV_DIM) ||
+            !validate_quantized_tensor(gguf, p + "attn_output.weight", HIDDEN, HIDDEN) ||
             !gguf.validate_f32(p + "ffn_norm.weight", HIDDEN) ||
-            !gguf.validate_q8(p + "ffn_gate.weight", HIDDEN, FFN) ||
-            !gguf.validate_q8(p + "ffn_up.weight", HIDDEN, FFN) ||
-            !gguf.validate_q8(p + "ffn_down.weight", FFN, HIDDEN)) {
+            !validate_quantized_tensor(gguf, p + "ffn_gate.weight", HIDDEN, FFN) ||
+            !validate_quantized_tensor(gguf, p + "ffn_up.weight", HIDDEN, FFN) ||
+            !validate_quantized_tensor(gguf, p + "ffn_down.weight", FFN, HIDDEN)) {
             std::cerr << "[HATA] Layer " << l << " tensor validation basarisiz.\n";
             return 1;
         }
     }
 
-    uint64_t embedding_bytes_u64 = 0;
-    if (!GGUFReader::q8_byte_size(HIDDEN, vocab, embedding_bytes_u64)) {
-        std::cerr << "[HATA] Embedding memory hesaplanamadi.\n";
-        return 1;
-    }
-
-    std::size_t weight_bytes = static_cast<std::size_t>(embedding_bytes_u64);
-
+    std::size_t weight_bytes = 0;
     auto add_bytes = [&](uint64_t bytes) -> bool {
         if (bytes > std::numeric_limits<std::size_t>::max() - weight_bytes) return false;
         weight_bytes += static_cast<std::size_t>(bytes);
         return true;
     };
+    auto add_quantized_bytes = [&](const std::string& name,
+                                   uint64_t dim0, uint64_t dim1) -> bool {
+        uint64_t bytes = 0;
+        uint32_t type = 0;
+        if (!quantized_tensor_bytes(gguf, name, dim0, dim1, bytes, type)) return false;
+        return add_bytes(bytes);
+    };
 
-    const uint64_t norm_layer_bytes = 2ull * HIDDEN * sizeof(float);
-    const uint64_t q_out_bytes = 2ull * (static_cast<uint64_t>(HIDDEN) / 32ull) * HIDDEN * sizeof(BlockQ8_0);
-    const uint64_t kv_bytes = 2ull * (static_cast<uint64_t>(HIDDEN) / 32ull) * KV_DIM * sizeof(BlockQ8_0);
-    const uint64_t ffn_up_gate_bytes = 2ull * (static_cast<uint64_t>(HIDDEN) / 32ull) * FFN * sizeof(BlockQ8_0);
-    const uint64_t down_bytes = (static_cast<uint64_t>(FFN) / 32ull) * HIDDEN * sizeof(BlockQ8_0);
-
-    const uint64_t per_layer_bytes =
-        norm_layer_bytes + q_out_bytes + kv_bytes + ffn_up_gate_bytes + down_bytes;
-
-    if (per_layer_bytes > std::numeric_limits<uint64_t>::max() / static_cast<uint64_t>(N_LAYERS)) {
-        std::cerr << "[HATA] Weight memory overflow.\n";
+    if (!add_quantized_bytes("token_embd.weight", HIDDEN, vocab)) {
+        std::cerr << "[HATA] Embedding memory hesabi basarisiz.\n";
+        return 1;
+    }
+    if (!add_bytes(static_cast<uint64_t>(HIDDEN) * sizeof(float))) {
+        std::cerr << "[HATA] output_norm memory overflow.\n";
         return 1;
     }
 
-    if (!add_bytes(per_layer_bytes * static_cast<uint64_t>(N_LAYERS))) {
-        std::cerr << "[HATA] Weight memory overflow.\n";
-        return 1;
+    for (int l = 0; l < N_LAYERS; ++l) {
+        const std::string p = "blk." + std::to_string(l) + ".";
+        const uint64_t norms_bytes = 2ull * static_cast<uint64_t>(HIDDEN) * sizeof(float);
+        if (!add_bytes(norms_bytes) ||
+            !add_quantized_bytes(p + "attn_q.weight", HIDDEN, HIDDEN) ||
+            !add_quantized_bytes(p + "attn_k.weight", HIDDEN, KV_DIM) ||
+            !add_quantized_bytes(p + "attn_v.weight", HIDDEN, KV_DIM) ||
+            !add_quantized_bytes(p + "attn_output.weight", HIDDEN, HIDDEN) ||
+            !add_quantized_bytes(p + "ffn_gate.weight", HIDDEN, FFN) ||
+            !add_quantized_bytes(p + "ffn_up.weight", HIDDEN, FFN) ||
+            !add_quantized_bytes(p + "ffn_down.weight", FFN, HIDDEN)) {
+            std::cerr << "[HATA] Layer " << l << " memory hesabi basarisiz.\n";
+            return 1;
+        }
     }
 
-    if (!add_bytes(static_cast<uint64_t>(HIDDEN) * sizeof(float))) return 1;
-
-    if (!tied_embeddings) {
-        uint64_t lm_head_bytes = 0;
-        if (!GGUFReader::q8_byte_size(HIDDEN, vocab, lm_head_bytes)) {
-            std::cerr << "[HATA] LM head memory hesaplanamadi.\n";
-            return 1;
-        }
-        if (!add_bytes(lm_head_bytes)) {
-            std::cerr << "[HATA] LM head memory overflow.\n";
-            return 1;
-        }
+    if (!tied_embeddings && !add_quantized_bytes("output.weight", HIDDEN, vocab)) {
+        std::cerr << "[HATA] LM head memory hesabi basarisiz.\n";
+        return 1;
     }
 
     const std::size_t kv_cache_elements =
         static_cast<std::size_t>(N_LAYERS) * MAX_SEQ * KV_DIM;
 
-    const std::size_t kv_cache_bytes = 2ull * kv_cache_elements * sizeof(float);
+    const std::size_t kv_cache_bytes = 2ull * kv_cache_elements * sizeof(uint16_t);
 
     const std::size_t scratch_bytes =
         static_cast<std::size_t>(HEADS) * MAX_SEQ * sizeof(float) +
@@ -2009,15 +2639,14 @@ int main(int argc, char** argv) {
 
     const std::size_t raw_bytes = weight_bytes + kv_cache_bytes + scratch_bytes;
 
-    if (raw_bytes > std::numeric_limits<std::size_t>::max() / 115ull * 100ull) {
+    constexpr std::size_t MB = 1024ull * 1024ull;
+    // The estimate already accounts for every tensor/buffer. Keep a fixed 1 MiB
+    // cushion for arena alignment instead of reserving 15% extra memory.
+    if (raw_bytes > std::numeric_limits<std::size_t>::max() - MB) {
         std::cerr << "[HATA] Arena boyutu overflow.\n";
         return 1;
     }
-
-    std::size_t arena_bytes = (raw_bytes * 115ull) / 100ull;
-
-    constexpr std::size_t MB = 1024ull * 1024ull;
-    arena_bytes = ((arena_bytes / MB) + 1) * MB;
+    const std::size_t arena_bytes = raw_bytes + MB;
 
     std::cout
         << "[MEMORY] tahmini gereksinim: " << arena_bytes / (1024.0 * 1024.0) << " MB\n"
@@ -2027,52 +2656,42 @@ int main(int argc, char** argv) {
 
     Arena arena(arena_bytes);
 
-    const std::size_t emb_blocks = (static_cast<std::size_t>(HIDDEN) / 32) * vocab;
-    BlockQ8_0* embedding = arena.alloc_array<BlockQ8_0>(emb_blocks);
-
-    if (!embedding || !gguf.read_tensor("token_embd.weight", embedding, emb_blocks * sizeof(BlockQ8_0))) {
-        std::cerr << "[HATA] token_embd.weight okunamadi.\n";
+    BlockQ8_0* embedding = nullptr;
+    BlockQ2_K* embedding_q2k = nullptr;
+    BlockQ3_K* embedding_q3k = nullptr;
+    BlockQ4_K* embedding_q4k = nullptr;
+    BlockQ6_K* embedding_q6k = nullptr;
+    if (!load_quantized_tensor(arena, gguf, "token_embd.weight", HIDDEN, vocab,
+                               embedding, embedding_q2k, embedding_q3k, embedding_q4k, embedding_q6k)) {
+        std::cerr << "[HATA] token_embd.weight yuklenemedi.\n";
         return 1;
     }
 
     std::vector<Layer> layers(N_LAYERS);
-
-    const std::size_t q_blocks = (static_cast<std::size_t>(HIDDEN) / 32) * HIDDEN;
-    const std::size_t kv_blocks = (static_cast<std::size_t>(HIDDEN) / 32) * KV_DIM;
-    const std::size_t ffn_gate_blocks = (static_cast<std::size_t>(HIDDEN) / 32) * FFN;
-    const std::size_t ffn_down_blocks = (static_cast<std::size_t>(FFN) / 32) * HIDDEN;
-
     for (int l = 0; l < N_LAYERS; ++l) {
         const std::string p = "blk." + std::to_string(l) + ".";
 
         layers[l].attn_norm = arena.alloc_array<float>(HIDDEN);
-        layers[l].q = arena.alloc_array<BlockQ8_0>(q_blocks);
-        layers[l].k = arena.alloc_array<BlockQ8_0>(kv_blocks);
-        layers[l].v = arena.alloc_array<BlockQ8_0>(kv_blocks);
-        layers[l].out = arena.alloc_array<BlockQ8_0>(q_blocks);
-
         layers[l].ffn_norm = arena.alloc_array<float>(HIDDEN);
-        layers[l].gate = arena.alloc_array<BlockQ8_0>(ffn_gate_blocks);
-        layers[l].up = arena.alloc_array<BlockQ8_0>(ffn_gate_blocks);
-        layers[l].down = arena.alloc_array<BlockQ8_0>(ffn_down_blocks);
 
-        if (!layers[l].attn_norm || !layers[l].q || !layers[l].k || !layers[l].v ||
-            !layers[l].out || !layers[l].ffn_norm || !layers[l].gate || !layers[l].up ||
-            !layers[l].down) {
-            std::cerr << "[HATA] Arena yetersiz, layer " << l << ".\n";
-            return 1;
-        }
-
-        if (!load_f32_tensor(gguf, p + "attn_norm.weight", layers[l].attn_norm, HIDDEN) ||
-            !load_q8_tensor(gguf, p + "attn_q.weight", layers[l].q, HIDDEN, HIDDEN) ||
-            !load_q8_tensor(gguf, p + "attn_k.weight", layers[l].k, HIDDEN, KV_DIM) ||
-            !load_q8_tensor(gguf, p + "attn_v.weight", layers[l].v, HIDDEN, KV_DIM) ||
-            !load_q8_tensor(gguf, p + "attn_output.weight", layers[l].out, HIDDEN, HIDDEN) ||
+        if (!layers[l].attn_norm || !layers[l].ffn_norm ||
+            !load_f32_tensor(gguf, p + "attn_norm.weight", layers[l].attn_norm, HIDDEN) ||
             !load_f32_tensor(gguf, p + "ffn_norm.weight", layers[l].ffn_norm, HIDDEN) ||
-            !load_q8_tensor(gguf, p + "ffn_gate.weight", layers[l].gate, HIDDEN, FFN) ||
-            !load_q8_tensor(gguf, p + "ffn_up.weight", layers[l].up, HIDDEN, FFN) ||
-            !load_q8_tensor(gguf, p + "ffn_down.weight", layers[l].down, FFN, HIDDEN)) {
-            std::cerr << "[HATA] Layer " << l << " verisi okunamadi.\n";
+            !load_quantized_tensor(arena, gguf, p + "attn_q.weight", HIDDEN, HIDDEN,
+                                   layers[l].q, layers[l].q_q2k, layers[l].q_q3k, layers[l].q_q4k, layers[l].q_q6k) ||
+            !load_quantized_tensor(arena, gguf, p + "attn_k.weight", HIDDEN, KV_DIM,
+                                   layers[l].k, layers[l].k_q2k, layers[l].k_q3k, layers[l].k_q4k, layers[l].k_q6k) ||
+            !load_quantized_tensor(arena, gguf, p + "attn_v.weight", HIDDEN, KV_DIM,
+                                   layers[l].v, layers[l].v_q2k, layers[l].v_q3k, layers[l].v_q4k, layers[l].v_q6k) ||
+            !load_quantized_tensor(arena, gguf, p + "attn_output.weight", HIDDEN, HIDDEN,
+                                   layers[l].out, layers[l].out_q2k, layers[l].out_q3k, layers[l].out_q4k, layers[l].out_q6k) ||
+            !load_quantized_tensor(arena, gguf, p + "ffn_gate.weight", HIDDEN, FFN,
+                                   layers[l].gate, layers[l].gate_q2k, layers[l].gate_q3k, layers[l].gate_q4k, layers[l].gate_q6k) ||
+            !load_quantized_tensor(arena, gguf, p + "ffn_up.weight", HIDDEN, FFN,
+                                   layers[l].up, layers[l].up_q2k, layers[l].up_q3k, layers[l].up_q4k, layers[l].up_q6k) ||
+            !load_quantized_tensor(arena, gguf, p + "ffn_down.weight", FFN, HIDDEN,
+                                   layers[l].down, layers[l].down_q2k, layers[l].down_q3k, layers[l].down_q4k, layers[l].down_q6k)) {
+            std::cerr << "[HATA] Layer " << l << " tensor yukleme basarisiz.\n";
             return 1;
         }
     }
@@ -2085,19 +2704,24 @@ int main(int argc, char** argv) {
     }
 
     BlockQ8_0* lm_head = nullptr;
+    BlockQ2_K* lm_head_q2k = nullptr;
+    BlockQ3_K* lm_head_q3k = nullptr;
+    BlockQ4_K* lm_head_q4k = nullptr;
+    BlockQ6_K* lm_head_q6k = nullptr;
 
     if (tied_embeddings) {
         lm_head = embedding;
+        lm_head_q2k = embedding_q2k;
+        lm_head_q3k = embedding_q3k;
+        lm_head_q4k = embedding_q4k;
+        lm_head_q6k = embedding_q6k;
         std::cout << "[LM HEAD] token_embd.weight paylasiliyor (tied embeddings).\n";
     } else {
-        const std::size_t lm_head_blocks = (static_cast<std::size_t>(HIDDEN) / 32) * vocab;
-        lm_head = arena.alloc_array<BlockQ8_0>(lm_head_blocks);
-
-        if (!lm_head || !load_q8_tensor(gguf, "output.weight", lm_head, HIDDEN, vocab)) {
-            std::cerr << "[HATA] output.weight okunamadi.\n";
+        if (!load_quantized_tensor(arena, gguf, "output.weight", HIDDEN, vocab,
+                                   lm_head, lm_head_q2k, lm_head_q3k, lm_head_q4k, lm_head_q6k)) {
+            std::cerr << "[HATA] output.weight yuklenemedi.\n";
             return 1;
         }
-
         std::cout << "[LM HEAD] output.weight yuklendi.\n";
     }
 
@@ -2111,8 +2735,8 @@ int main(int argc, char** argv) {
     float* up = arena.alloc_array<float>(FFN);
     float* logits = arena.alloc_array<float>(vocab);
 
-    float* key_storage = arena.alloc_array<float>(kv_cache_elements);
-    float* value_storage = arena.alloc_array<float>(kv_cache_elements);
+    uint16_t* key_storage = arena.alloc_array<uint16_t>(kv_cache_elements);
+    uint16_t* value_storage = arena.alloc_array<uint16_t>(kv_cache_elements);
 
     float* scores = arena.alloc_array<float>(static_cast<std::size_t>(HEADS) * MAX_SEQ);
 
@@ -2149,13 +2773,13 @@ int main(int argc, char** argv) {
     auto choose_generation_budget = [](int prompt_tokens, int max_seq) -> int {
         if (prompt_tokens <= 0 || max_seq <= prompt_tokens) return 0;
 
-        int budget = 32;
+        int budget = 96;
         if (prompt_tokens > 512) {
-            budget = 128;
+            budget = 192;
         } else if (prompt_tokens > 256) {
-            budget = 96;
+            budget = 160;
         } else if (prompt_tokens > 64) {
-            budget = 64;
+            budget = 128;
         }
 
         return std::min(budget, max_seq - prompt_tokens);
@@ -2172,7 +2796,7 @@ int main(int argc, char** argv) {
                       << " max_new_tokens=" << max_new_tokens << "\n";
         }
 
-        const std::string model_input = make_chat_prompt(gguf, input);
+        const std::string model_input = args.no_chat_template ? input : make_chat_prompt(gguf, input);
 
         if (args.debug_inference && model_input != input) {
             std::cerr << "[DEBUG][CHAT] GGUF chat template algilandi; ChatML promptu kullaniliyor.\n";
@@ -2251,7 +2875,7 @@ int main(int argc, char** argv) {
                 break;
             }
 
-            if (!load_embedding_row(embedding, tok, HIDDEN, x)) {
+            if (!load_embedding_row(embedding, embedding_q2k, embedding_q3k, embedding_q4k, embedding_q6k, tok, HIDDEN, x)) {
                 std::cerr << "\n[HATA] Embedding token=" << tok << " okunamadi.\n";
                 prefill_ok = false;
                 break;
@@ -2267,7 +2891,7 @@ int main(int argc, char** argv) {
                                 static_cast<int>(gguf.rope_dim > 0 ? gguf.rope_dim : HEAD_DIM),
                                 gguf.rope_theta, gguf.rms_norm_eps, rope_cache,
                                 x, norm, q, k, v, attn, gate, up, logits,
-                                kv_cache, scores, lm_head, vocab, output_norm,
+                                kv_cache, scores, lm_head, lm_head_q2k, lm_head_q3k, lm_head_q4k, lm_head_q6k, vocab, output_norm,
                                 args.debug_inference)) {
                 std::cerr << "\n[HATA] Prefill forward basarisiz, pos=" << pos << "\n";
                 prefill_ok = false;
@@ -2322,10 +2946,11 @@ int main(int argc, char** argv) {
         // Generation is allowed to extend beyond the initial 32/64/128
         // budget when the model has not emitted EOS yet. This prevents
         // otherwise valid answers from being cut off mid-sentence.
-        int generation_limit = std::min(
+        const bool explicit_token_limit = max_new_tokens > 0;
+        int generation_limit = static_cast<int>(std::min<long long>(
             MAX_SEQ,
-            prompt_tokens + requested_new
-        );
+            static_cast<long long>(prompt_tokens) + requested_new
+        ));
 
         if (generation_limit <= prompt_tokens) {
             std::cout << "\n";
@@ -2338,6 +2963,11 @@ int main(int argc, char** argv) {
             // Initial adaptive budget is a soft boundary.
             // If EOS has not arrived, extend in 32-token chunks.
             if (pos >= generation_limit) {
+                // An explicit --max-tokens is a hard cap. Automatic mode may
+                // extend in chunks, but never beyond the available context.
+                if (explicit_token_limit) {
+                    break;
+                }
                 const int extension = 32;
                 const int next_limit = std::min(MAX_SEQ, generation_limit + extension);
 
@@ -2414,14 +3044,19 @@ int main(int argc, char** argv) {
             // directly: tokens may contain GPT-2/SmolLM byte-unicode markers
             // such as Ġ/Ċ and encoded non-ASCII bytes.
             const std::string piece = tokenizer.decode(next);
-            std::cout << piece << std::flush;
+            std::cout << piece;
+            ++gen_ctx.generated_tokens;
+            // Do not force a console flush for every token during benchmarks;
+            // that contaminates the measured decode throughput with terminal I/O.
+            if (!args.benchmark || (gen_ctx.generated_tokens % 8) == 0) {
+                std::cout << std::flush;
+            }
 
             gen_ctx.history.push_back(next);
-            ++gen_ctx.generated_tokens;
 
             const int next_pos = pos;
 
-            if (!load_embedding_row(embedding, next, HIDDEN, x)) {
+            if (!load_embedding_row(embedding, embedding_q2k, embedding_q3k, embedding_q4k, embedding_q6k, next, HIDDEN, x)) {
                 std::cerr << "\n[HATA] Decode embedding okunamadi, token=" << next << "\n";
                 gen_ctx.finished = true;
                 break;
@@ -2439,7 +3074,7 @@ int main(int argc, char** argv) {
                                 static_cast<int>(gguf.rope_dim > 0 ? gguf.rope_dim : HEAD_DIM),
                                 gguf.rope_theta, gguf.rms_norm_eps, rope_cache,
                                 x, norm, q, k, v, attn, gate, up, logits,
-                                kv_cache, scores, lm_head, vocab, output_norm,
+                                kv_cache, scores, lm_head, lm_head_q2k, lm_head_q3k, lm_head_q4k, lm_head_q6k, vocab, output_norm,
                                 args.debug_inference)) {
                 std::cerr << "\n[HATA] Decode forward basarisiz, pos=" << next_pos << "\n";
                 gen_ctx.finished = true;

@@ -8,3 +8,5 @@ build/
 *.gguf
 *.bin
 __pycache__/
+# Android NDK
+/work/android-ndk/
